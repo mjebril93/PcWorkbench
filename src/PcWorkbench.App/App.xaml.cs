@@ -103,6 +103,7 @@ public partial class App : Application
                 services.AddSingleton(_ => new SelfInstaller());
                 services.AddSingleton<InstallViewModel>();
                 services.AddSingleton<QuickActionsViewModel>();
+                services.AddSingleton<RepairViewModel>();
                 services.AddSingleton<TweaksViewModel>();
                 services.AddSingleton<TweaksPage>();
                 services.AddSingleton<MouseService>();

@@ -148,6 +148,75 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+
+            <!-- Repair tools -->
+            <StackPanel x:Name="RepairPanel" Margin="0,18,0,16">
+                <Grid Margin="0,0,0,6">
+                    <TextBlock Style="{StaticResource CardLabel}" Text="REPAIR TOOLS" VerticalAlignment="Bottom" />
+                    <TextBlock HorizontalAlignment="Right" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                               Text="Restart as administrator to use the greyed-out tools"
+                               Visibility="{Binding IsElevated, Converter={StaticResource BoolToVisible}, ConverterParameter=invert}" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding Tools}" Margin="-4,0">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><UniformGrid Columns="5" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <ui:Button Command="{Binding Run}" Margin="4" Padding="12,10" Height="72"
+                                       HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalContentAlignment="Center"
+                                       ToolTip="{Binding Tooltip}" ToolTipService.ShowOnDisabled="True">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <ui:SymbolIcon Symbol="{Binding Icon}" FontSize="22" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                        <TextBlock Text="{Binding Subtitle}" FontSize="11" TextTrimming="CharacterEllipsis"
+                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    </StackPanel>
+                                </Grid>
+                            </ui:Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- Live run -->
+                <ui:Card Margin="0,8,0,0" Padding="16,12" Visibility="{Binding ShowPanel, Converter={StaticResource BoolToVisible}}">
+                    <StackPanel>
+                        <Grid>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <ui:ProgressRing IsIndeterminate="True" Width="18" Height="18" Margin="0,0,10,0"
+                                                 Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisible}}" />
+                                <TextBlock Text="{Binding RunningTitle}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                <TextBlock Text="{Binding ProgressText}" FontSize="13" Margin="12,0,0,0" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <ui:Button Content="Stop" Command="{Binding StopCommand}" Margin="0,0,6,0"
+                                           Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisible}}">
+                                    <ui:Button.Icon><ui:SymbolIcon Symbol="Stop24" /></ui:Button.Icon>
+                                </ui:Button>
+                                <ui:Button Content="Copy output" Command="{Binding CopyOutputCommand}" Margin="0,0,6,0">
+                                    <ui:Button.Icon><ui:SymbolIcon Symbol="Copy24" /></ui:Button.Icon>
+                                </ui:Button>
+                                <ui:Button Command="{Binding CloseCommand}" ToolTip="Close" Appearance="Transparent" Padding="8">
+                                    <ui:Button.Icon><ui:SymbolIcon Symbol="Dismiss24" /></ui:Button.Icon>
+                                </ui:Button>
+                            </StackPanel>
+                        </Grid>
+                        <ui:InfoBar Margin="0,10,0,0" IsClosable="False" IsOpen="{Binding ShowOutcome}"
+                                    Severity="{Binding OutcomeSeverity}" Title="{Binding OutcomeTitle}" Message="{Binding OutcomeText}" />
+                        <TextBox Margin="0,10,0,0" Height="180" IsReadOnly="True" FontFamily="Consolas" FontSize="12" TextWrapping="NoWrap"
+                                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                                 Text="{Binding Output, Mode=OneWay}" TextChanged="RepairOutput_TextChanged" />
+                    </StackPanel>
+                </ui:Card>
+            </StackPanel>
         </StackPanel>
     </ScrollViewer>
 </Page>
