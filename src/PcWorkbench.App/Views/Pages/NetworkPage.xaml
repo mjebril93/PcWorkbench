@@ -5,8 +5,13 @@
       xmlns:controls="clr-namespace:PcWorkbench.App.Controls"
       ScrollViewer.CanContentScroll="False"
       Title="Network">
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="0,8,0,16">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <!-- Pinned: title and actions stay visible while the content below scrolls. -->
+        <StackPanel Margin="0,8,0,8">
             <Grid Margin="0,0,0,16">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Style="{StaticResource PageTitle}" Text="Network" />
@@ -16,7 +21,10 @@
                     <ui:Button.Icon><ui:SymbolIcon Symbol="Open24" /></ui:Button.Icon>
                 </ui:Button>
             </Grid>
+        </StackPanel>
 
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,0,16">
             <!-- Status + traffic -->
             <Grid Margin="0,0,0,12">
                 <Grid.ColumnDefinitions>
@@ -217,4 +225,5 @@
             </ItemsControl>
         </StackPanel>
     </ScrollViewer>
+    </Grid>
 </Page>

@@ -4,8 +4,13 @@
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
       ScrollViewer.CanContentScroll="False"
       Title="App updates">
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="0,8,0,16">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <!-- Pinned: title and actions stay visible while the content below scrolls. -->
+        <StackPanel Margin="0,8,0,8">
             <Grid>
                 <StackPanel Margin="0,0,16,0">
                     <TextBlock Style="{StaticResource PageTitle}" Text="App updates" />
@@ -41,7 +46,10 @@
                                Visibility="{Binding IsUpdating, Converter={StaticResource BoolToVisible}}" />
                 </Grid>
             </StackPanel>
+        </StackPanel>
 
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,0,16">
             <!-- Updates -->
             <ItemsControl ItemsSource="{Binding Updates}">
                 <ItemsControl.ItemTemplate>
@@ -122,4 +130,5 @@
             </StackPanel>
         </StackPanel>
     </ScrollViewer>
+    </Grid>
 </Page>

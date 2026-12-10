@@ -30,6 +30,40 @@
             <TextBlock Text="Dashboard" FontSize="28" FontWeight="SemiBold" Margin="0,0,0,16"
                        Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
 
+            <!-- Quick actions -->
+            <StackPanel x:Name="QuickActionsPanel" Margin="0,0,0,14">
+                <TextBlock Style="{StaticResource CardLabel}" Text="QUICK ACTIONS" Margin="0,0,0,6" />
+                <ItemsControl ItemsSource="{Binding Actions}" Margin="-4,0">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><UniformGrid Columns="5" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <ui:Button Command="{Binding Command}" Margin="4" Padding="12,10" Height="72"
+                                       HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalContentAlignment="Center"
+                                       ToolTip="{Binding Title}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <ui:SymbolIcon Symbol="{Binding Icon}" FontSize="22" Margin="0,0,10,0" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                        <TextBlock Text="{Binding Subtitle}" FontSize="11" TextTrimming="CharacterEllipsis"
+                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    </StackPanel>
+                                </Grid>
+                            </ui:Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ui:InfoBar Margin="0,8,0,0" IsClosable="True" IsOpen="{Binding ShowMessage, Mode=TwoWay}"
+                            Severity="{Binding MessageSeverity}" Title="{Binding MessageTitle}" Message="{Binding MessageText}" />
+            </StackPanel>
+
             <ui:ProgressRing IsIndeterminate="True" HorizontalAlignment="Left"
                              Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}" />
 

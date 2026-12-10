@@ -4,8 +4,13 @@
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
       ScrollViewer.CanContentScroll="False"
       Title="Drive health">
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="0,8,0,0">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <!-- Pinned: title and actions stay visible while the content below scrolls. -->
+        <StackPanel Margin="0,8,0,8">
             <Grid Margin="0,0,0,16">
                 <StackPanel>
                     <TextBlock Style="{StaticResource PageTitle}" Text="Drive health" />
@@ -17,7 +22,10 @@
             </Grid>
             <ProgressBar Height="4" IsIndeterminate="True" Margin="0,0,0,12"
                          Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisible}}" />
+        </StackPanel>
 
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,0,16">
             <ItemsControl ItemsSource="{Binding Drives}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
@@ -63,4 +71,5 @@
             </ItemsControl>
         </StackPanel>
     </ScrollViewer>
+    </Grid>
 </Page>

@@ -5,8 +5,13 @@
       xmlns:controls="clr-namespace:PcWorkbench.App.Controls"
       ScrollViewer.CanContentScroll="False"
       Title="Timeline">
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="0,8,0,16">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <!-- Pinned: title and actions stay visible while the content below scrolls. -->
+        <StackPanel Margin="0,8,0,8">
             <Grid>
                 <StackPanel Margin="0,0,16,0">
                     <TextBlock Style="{StaticResource PageTitle}" Text="Timeline" />
@@ -52,7 +57,10 @@
                     <DataTemplate><TextBlock Text="{Binding Label}" FontSize="13" /></DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
+        </StackPanel>
 
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,0,16">
             <!-- Chart -->
             <ui:Card Padding="16,12" Margin="0,4,0,12">
                 <StackPanel>
@@ -136,4 +144,5 @@
             </Grid>
         </StackPanel>
     </ScrollViewer>
+    </Grid>
 </Page>

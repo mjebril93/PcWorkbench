@@ -4,8 +4,13 @@
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
       ScrollViewer.CanContentScroll="False"
       Title="Drivers">
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="0,8,0,16">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <!-- Pinned: title and actions stay visible while the content below scrolls. -->
+        <StackPanel Margin="0,8,0,8">
             <TextBlock Style="{StaticResource PageTitle}" Text="Drivers" />
             <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" Margin="0,4,0,16" TextWrapping="Wrap"
                        Text="Updates come only from Windows Update: signed, and matched to your hardware by Microsoft. For the newest graphics drivers, NVIDIA's and AMD's own apps are usually ahead." />
@@ -57,7 +62,10 @@
                     </ItemsControl>
                 </StackPanel>
             </ui:Card>
+        </StackPanel>
 
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,0,16">
             <!-- Installed -->
             <Grid Margin="0,0,0,8">
                 <StackPanel>
@@ -95,4 +103,5 @@
             </ItemsControl>
         </StackPanel>
     </ScrollViewer>
+    </Grid>
 </Page>

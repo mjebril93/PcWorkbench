@@ -5,8 +5,13 @@
       x:Name="Root"
       ScrollViewer.CanContentScroll="False"
       Title="Registry cleaner">
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="0,8,0,16">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <!-- Pinned: title and actions stay visible while the content below scrolls. -->
+        <StackPanel Margin="0,8,0,8">
             <Grid Margin="0,0,0,12">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -33,6 +38,10 @@
                         IsOpen="{Binding IsElevated, Mode=OneTime, Converter={StaticResource Not}}"
                         Title="Running without administrator rights"
                         Message="Only your own entries can be fixed. Restart as administrator to include entries for all users and to create a restore point first." />
+        </StackPanel>
+
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,0,16">
             <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Margin="0,0,0,12" TextWrapping="Wrap"
                        Text="Only safe, clearly broken entries are checked. Registry cleaning won't make your PC noticeably faster; it tidies up after uninstalled programs." />
 
@@ -115,4 +124,5 @@
             </ItemsControl>
         </StackPanel>
     </ScrollViewer>
+    </Grid>
 </Page>

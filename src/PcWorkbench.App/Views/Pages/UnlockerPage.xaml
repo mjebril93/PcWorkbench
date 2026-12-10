@@ -6,8 +6,13 @@
       AllowDrop="True"
       ScrollViewer.CanContentScroll="False"
       Title="File unlocker">
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="0,8,0,16">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <!-- Pinned: title and actions stay visible while the content below scrolls. -->
+        <StackPanel Margin="0,8,0,8">
             <TextBlock Style="{StaticResource PageTitle}" Text="File unlocker" />
             <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" Margin="0,4,0,16" TextWrapping="Wrap"
                        Text="Can't delete, move or rename something because it's &quot;open in another program&quot;? Find out which one. Drop a file or folder here, or right-click it in Explorer and choose Unlock with PcWorkbench." />
@@ -41,7 +46,10 @@
                          Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisible}}" />
             <ui:InfoBar Margin="0,12,0,0" IsClosable="True" IsOpen="{Binding ShowMessage, Mode=TwoWay}"
                         Severity="{Binding MessageSeverity}" Title="{Binding MessageTitle}" Message="{Binding MessageText}" />
+        </StackPanel>
 
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,0,16">
             <StackPanel Margin="0,16,0,0" Visibility="{Binding HasResult, Converter={StaticResource BoolToVisible}}">
                 <Grid Margin="0,0,0,10">
                     <Grid.ColumnDefinitions>
@@ -107,4 +115,5 @@
             </StackPanel>
         </StackPanel>
     </ScrollViewer>
+    </Grid>
 </Page>
