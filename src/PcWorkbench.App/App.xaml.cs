@@ -112,6 +112,8 @@ public partial class App : Application
                 services.AddSingleton<UnlockerPage>();
                 services.AddSingleton<ContextMenuViewModel>();
                 services.AddSingleton<ContextMenuPage>();
+                services.AddSingleton<RegistryCleanerViewModel>();
+                services.AddSingleton<RegistryCleanerPage>();
                 services.AddSingleton<SettingsViewModel>();
                 services.AddSingleton<SettingsPage>();
             })
