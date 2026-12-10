@@ -17,5 +17,8 @@ public sealed class AppSettings
     public bool ShowTempInTrayIcon { get; set; } = true;
     public bool TrayHintShown { get; set; }
 
+    // Cleaning
+    public bool RestorePointBeforeCleaning { get; set; } = true;
+
     public AppSettings Clone() => (AppSettings)MemberwiseClone();
 }

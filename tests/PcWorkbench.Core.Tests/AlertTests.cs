@@ -134,3 +134,32 @@ public sealed class SettingsStoreTests : IDisposable
         Assert.Equal(60, new SettingsStore(_dir).Current.DriveLimitC);
     }
 }
+
+public class RestorePointClassifyTests
+{
+    private static readonly DateTime Now = new(2026, 12, 10, 20, 0, 0);
+    private static PcWorkbench.Core.Recovery.RestorePoint P(int seq, double hoursAgo) => new(seq, "x", Now.AddHours(-hoursAgo));
+
+    [Fact]
+    public void New_sequence_means_created() =>
+        Assert.Equal(PcWorkbench.Core.Recovery.RestorePointStatus.Created,
+            PcWorkbench.Core.Recovery.RestorePointService.Classify(0, P(5, 30), P(6, 0), Now).Status);
+
+    [Fact]
+    public void Same_point_from_today_means_recent_exists_and_is_covered()
+    {
+        var r = PcWorkbench.Core.Recovery.RestorePointService.Classify(0, P(5, 3), P(5, 3), Now);
+        Assert.Equal(PcWorkbench.Core.Recovery.RestorePointStatus.RecentExists, r.Status);
+        Assert.True(r.IsCovered);
+    }
+
+    [Fact]
+    public void Success_code_but_nothing_new_and_old_point_means_protection_off()
+    {
+        var r = PcWorkbench.Core.Recovery.RestorePointService.Classify(0, P(5, 72), P(5, 72), Now);
+        Assert.Equal(PcWorkbench.Core.Recovery.RestorePointStatus.ProtectionOff, r.Status);
+        Assert.False(r.IsCovered);
+        Assert.Equal(PcWorkbench.Core.Recovery.RestorePointStatus.ProtectionOff,
+            PcWorkbench.Core.Recovery.RestorePointService.Classify(0, null, null, Now).Status);
+    }
+}

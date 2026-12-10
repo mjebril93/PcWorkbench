@@ -14,6 +14,7 @@ using PcWorkbench.Core.DiskUsage;
 using PcWorkbench.Core.Drives;
 using PcWorkbench.Core.Hardware;
 using PcWorkbench.Core.Processes;
+using PcWorkbench.Core.Recovery;
 using PcWorkbench.Core.Settings;
 using PcWorkbench.Core.Startup;
 using PcWorkbench.Core.SystemInfo;
@@ -62,6 +63,7 @@ public partial class App : Application
                 services.AddSingleton<IDriveHealthService, DriveHealthService>();
                 services.AddSingleton<IBatteryService, BatteryService>();
                 services.AddSingleton<IProcessService, ProcessService>();
+                services.AddSingleton<IRestorePointService, RestorePointService>();
                 services.AddSingleton<ISettingsStore>(_ => new SettingsStore());
                 services.AddSingleton<IAutoStart>(_ => new AutoStart());
 

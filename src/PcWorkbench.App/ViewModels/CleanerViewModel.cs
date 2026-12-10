@@ -2,8 +2,10 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PcWorkbench.Core.Cleaner;
-using PcWorkbench.Core.Common;
+using PcWorkbench.Core.Recovery;
+using PcWorkbench.Core.Settings;
 using PcWorkbench.Core.SystemInfo;
+using PcWorkbench.Core.Common;
 using Wpf.Ui.Controls;
 
 namespace PcWorkbench.App.ViewModels;
@@ -84,7 +86,24 @@ public partial class CleanerViewModel : ObservableObject
 
     public bool ShowAdminNote { get; } = !Elevation.IsElevated;
 
-    public CleanerViewModel(IJunkScanner scanner) => _scanner = scanner;
+    private readonly IRestorePointService _restore;
+    private readonly ISettingsStore _settings;
+
+    public CleanerViewModel(IJunkScanner scanner, IRestorePointService restore, ISettingsStore settings)
+    {
+        _scanner = scanner;
+        _restore = restore;
+        _settings = settings;
+        _restorePointFirst = settings.Current.RestorePointBeforeCleaning;
+    }
+
+    public bool CanCreateRestorePoint { get; } = Elevation.IsElevated;
+    public string RestorePointTooltip => CanCreateRestorePoint
+        ? "Creates a Windows restore point before deleting. It covers Windows settings and programs, not the deleted junk files themselves."
+        : "Restart as administrator to create restore points.";
+
+    [ObservableProperty] private bool _restorePointFirst;
+    partial void OnRestorePointFirstChanged(bool value) => _settings.Update(s => s.RestorePointBeforeCleaning = value);
 
     private IEnumerable<JunkCategoryItem> AllItems => Groups.SelectMany(g => g.Items);
 
@@ -159,6 +178,33 @@ public partial class CleanerViewModel : ObservableObject
 
         IsBusy = true;
         ShowResult = false;
+        string restoreNote = "";
+        if (RestorePointFirst && CanCreateRestorePoint)
+        {
+            Summary = "Creating a restore point… (this can take a minute)";
+            var rp = await Task.Run(() => _restore.Create("PcWorkbench: before junk cleaning"));
+            if (rp.IsCovered)
+            {
+                restoreNote = rp.Status == RestorePointStatus.Created ? " A restore point was created first." : " Covered by today's restore point.";
+            }
+            else
+            {
+                IsBusy = false;
+                var ask = new Wpf.Ui.Controls.MessageBox
+                {
+                    Title = "No restore point",
+                    Content = rp.Message + "\n\nClean anyway?",
+                    PrimaryButtonText = "Clean anyway",
+                    CloseButtonText = "Cancel",
+                };
+                if (await ask.ShowDialogAsync() != Wpf.Ui.Controls.MessageBoxResult.Primary)
+                {
+                    Summary = "Cancelled. Nothing was deleted.";
+                    return;
+                }
+                IsBusy = true;
+            }
+        }
         long freed = 0;
         int deleted = 0, skipped = 0;
         try
@@ -182,7 +228,7 @@ public partial class CleanerViewModel : ObservableObject
             }
 
             ShowMessage(InfoBarSeverity.Success, $"Freed {ByteSize.Format(freed)}",
-                $"Deleted {deleted:N0} items." + (skipped > 0 ? $" Skipped {skipped:N0} that were in use or protected." : ""));
+                $"Deleted {deleted:N0} items." + (skipped > 0 ? $" Skipped {skipped:N0} that were in use or protected." : "") + restoreNote);
             Summary = "Done. Scan again any time.";
         }
         finally

@@ -38,6 +38,9 @@
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock Style="{StaticResource Primary}" VerticalAlignment="Center" Margin="0,0,16,0"
                            Text="{Binding SelectionSummary}" />
+                <CheckBox Content="Restore point first" VerticalAlignment="Center" Margin="0,0,12,0"
+                          IsChecked="{Binding RestorePointFirst}" IsEnabled="{Binding CanCreateRestorePoint}"
+                          ToolTip="{Binding RestorePointTooltip}" ToolTipService.ShowOnDisabled="True" />
                 <ui:Button Content="Scan" Command="{Binding ScanCommand}" Margin="0,0,8,0" MinWidth="100">
                     <ui:Button.Icon><ui:SymbolIcon Symbol="Search24" /></ui:Button.Icon>
                 </ui:Button>
