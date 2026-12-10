@@ -27,7 +27,7 @@ public partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private void RestartElevated()
     {
-        if (Elevation.TryRestartElevated())
-            Application.Current.Shutdown();
+        if (Elevation.TryRestartElevated(App.RestartedArg))
+            ((App)Application.Current).ExitApp();
     }
 }

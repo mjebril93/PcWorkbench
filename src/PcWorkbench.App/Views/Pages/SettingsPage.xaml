@@ -1,0 +1,147 @@
+<Page x:Class="PcWorkbench.App.Views.Pages.SettingsPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      ScrollViewer.CanContentScroll="False"
+      Title="Settings">
+    <Page.Resources>
+        <Style x:Key="Row" TargetType="Grid">
+            <Setter Property="Margin" Value="0,6" />
+        </Style>
+        <Style x:Key="Limit" TargetType="ui:NumberBox" BasedOn="{StaticResource {x:Type ui:NumberBox}}">
+            <Setter Property="Width" Value="150" />
+            <Setter Property="SmallChange" Value="1" />
+            <Setter Property="LargeChange" Value="5" />
+            <Setter Property="MaxDecimalPlaces" Value="0" />
+            <Setter Property="ClearButtonEnabled" Value="False" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+        </Style>
+    </Page.Resources>
+    <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,8,0,16">
+            <TextBlock Style="{StaticResource PageTitle}" Text="Settings" Margin="0,0,0,16" />
+
+            <!-- Alerts -->
+            <ui:Card Padding="20,16" Margin="0,0,0,10">
+                <StackPanel>
+                    <Grid>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource TextPrimary}" FontSize="16" FontWeight="SemiBold" Text="Temperature alerts" />
+                            <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" TextWrapping="Wrap"
+                                       Text="A Windows notification when a part stays over its limit, even while the window is closed." />
+                        </StackPanel>
+                        <ui:ToggleSwitch HorizontalAlignment="Right" VerticalAlignment="Center" IsChecked="{Binding AlertsEnabled}" />
+                    </Grid>
+
+                    <StackPanel Margin="0,12,0,0" IsEnabled="{Binding AlertsEnabled}">
+                        <Grid Style="{StaticResource Row}">
+                            <TextBlock Style="{StaticResource TextPrimary}" VerticalAlignment="Center" Text="CPU limit (°C)" />
+                            <ui:NumberBox Style="{StaticResource Limit}" Minimum="40" Maximum="110" Value="{Binding CpuLimit, UpdateSourceTrigger=PropertyChanged}" />
+                        </Grid>
+                        <Grid Style="{StaticResource Row}">
+                            <TextBlock Style="{StaticResource TextPrimary}" VerticalAlignment="Center" Text="GPU limit (°C)" />
+                            <ui:NumberBox Style="{StaticResource Limit}" Minimum="40" Maximum="110" Value="{Binding GpuLimit, UpdateSourceTrigger=PropertyChanged}" />
+                        </Grid>
+                        <Grid Style="{StaticResource Row}">
+                            <TextBlock Style="{StaticResource TextPrimary}" VerticalAlignment="Center" Text="Drive limit (°C)" />
+                            <ui:NumberBox Style="{StaticResource Limit}" Minimum="30" Maximum="90" Value="{Binding DriveLimit, UpdateSourceTrigger=PropertyChanged}" />
+                        </Grid>
+                        <Grid Style="{StaticResource Row}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource TextPrimary}" Text="Must stay hot for (seconds)" />
+                                <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Text="Ignores short spikes, like a game loading." />
+                            </StackPanel>
+                            <ui:NumberBox Style="{StaticResource Limit}" Minimum="0" Maximum="300" Value="{Binding SustainSeconds, UpdateSourceTrigger=PropertyChanged}" />
+                        </Grid>
+                        <Grid Style="{StaticResource Row}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource TextPrimary}" Text="Remind again after (minutes)" />
+                                <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Text="If it stays hot. A new alert also comes after it cools 5 °C below the limit and heats up again." />
+                            </StackPanel>
+                            <ui:NumberBox Style="{StaticResource Limit}" Minimum="1" Maximum="240" Value="{Binding RepeatMinutes, UpdateSourceTrigger=PropertyChanged}" />
+                        </Grid>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <ui:Button Content="Send test alert" Command="{Binding SendTestAlertCommand}" Margin="0,0,8,0">
+                            <ui:Button.Icon><ui:SymbolIcon Symbol="Alert24" /></ui:Button.Icon>
+                        </ui:Button>
+                        <ui:Button Content="Restore defaults" Command="{Binding RestoreDefaultsCommand}" Appearance="Transparent" />
+                    </StackPanel>
+                </StackPanel>
+            </ui:Card>
+
+            <!-- Tray -->
+            <ui:Card Padding="20,16" Margin="0,0,0,10">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource TextPrimary}" FontSize="16" FontWeight="SemiBold" Text="Notification area" Margin="0,0,0,8" />
+                    <Grid Style="{StaticResource Row}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource TextPrimary}" Text="Keep running when the window is closed" />
+                            <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Text="To quit completely, right-click the tray icon and choose Exit." />
+                        </StackPanel>
+                        <ui:ToggleSwitch HorizontalAlignment="Right" VerticalAlignment="Center" IsChecked="{Binding MinimizeToTray}" />
+                    </Grid>
+                    <Grid Style="{StaticResource Row}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource TextPrimary}" Text="Show temperature on the tray icon" />
+                            <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Text="CPU (or GPU if CPU can't be read). Green, orange within 10 °C of a limit, red over it." />
+                        </StackPanel>
+                        <ui:ToggleSwitch HorizontalAlignment="Right" VerticalAlignment="Center" IsChecked="{Binding ShowTempInTray}" />
+                    </Grid>
+                    <Grid Style="{StaticResource Row}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource TextPrimary}" Text="Start at sign-in (in the tray)" />
+                            <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left"
+                                       Text="{Binding AutoStartNote}" Visibility="{Binding AutoStartNote, Converter={StaticResource NullToCollapsed}}" />
+                            <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                       Text="{Binding AutoStartError}" Visibility="{Binding AutoStartError, Converter={StaticResource NullToCollapsed}}" />
+                        </StackPanel>
+                        <ui:ToggleSwitch HorizontalAlignment="Right" VerticalAlignment="Center" IsChecked="{Binding StartAtSignIn}" IsEnabled="{Binding IsElevated}" />
+                    </Grid>
+                </StackPanel>
+            </ui:Card>
+
+            <!-- History -->
+            <ui:Card Padding="20,16">
+                <StackPanel>
+                    <Grid Margin="0,0,0,8">
+                        <TextBlock Style="{StaticResource TextPrimary}" FontSize="16" FontWeight="SemiBold" Text="Recent alerts" />
+                        <ui:Button HorizontalAlignment="Right" Content="Clear" Appearance="Transparent" Command="{Binding ClearHistoryCommand}" />
+                    </Grid>
+                    <TextBlock FontSize="13" Text="No alerts since PcWorkbench started.">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource TextSecondary}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding History.Count}" Value="0">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <ItemsControl ItemsSource="{Binding History}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="150" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Style="{StaticResource TextSecondary}" Text="{Binding At, StringFormat='{}{0:ddd HH:mm:ss}'}" />
+                                    <TextBlock Grid.Column="1" Style="{StaticResource TextPrimary}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="2" Style="{StaticResource TextPrimary}" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource SystemFillColorCriticalBrush}">
+                                        <Run Text="{Binding TempC, StringFormat='{}{0:0} °C', Mode=OneWay}" /><Run Text=" / limit " Foreground="{DynamicResource TextFillColorSecondaryBrush}" /><Run Text="{Binding LimitC, StringFormat='{}{0} °C', Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    </TextBlock>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ui:Card>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

@@ -18,6 +18,8 @@ public partial class MainWindow : FluentWindow
         Loaded += (_, _) => RootNavigation.Navigate(StartPage());
     }
 
+    public void ShowPage(Type page) => RootNavigation.Navigate(page);
+
     /// <summary>"--page Startup" opens StartupPage first (handy for shortcuts). Defaults to the Dashboard.</summary>
     private static Type StartPage()
     {

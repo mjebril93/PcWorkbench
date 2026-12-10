@@ -1,0 +1,125 @@
+using System.Collections.ObjectModel;
+using System.IO;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using PcWorkbench.App.Services;
+using PcWorkbench.Core.Alerts;
+using PcWorkbench.Core.Settings;
+using PcWorkbench.Core.SystemInfo;
+
+namespace PcWorkbench.App.ViewModels;
+
+public partial class SettingsViewModel : ObservableObject
+{
+    private readonly ISettingsStore _store;
+    private readonly IAutoStart _autoStart;
+    private readonly AlertService _alerts;
+    private bool _loading;
+
+    public SettingsViewModel(ISettingsStore store, IAutoStart autoStart, AlertService alerts)
+    {
+        _store = store;
+        _autoStart = autoStart;
+        _alerts = alerts;
+        Load();
+    }
+
+    public ObservableCollection<TempAlert> History => _alerts.History;
+    public bool IsElevated { get; } = Elevation.IsElevated;
+
+    [ObservableProperty] private bool _alertsEnabled;
+    [ObservableProperty] private double _cpuLimit;
+    [ObservableProperty] private double _gpuLimit;
+    [ObservableProperty] private double _driveLimit;
+    [ObservableProperty] private double _sustainSeconds;
+    [ObservableProperty] private double _repeatMinutes;
+    [ObservableProperty] private bool _minimizeToTray;
+    [ObservableProperty] private bool _showTempInTray;
+
+    [ObservableProperty] private bool _startAtSignIn;
+    [ObservableProperty] private string? _autoStartNote;
+    [ObservableProperty] private string? _autoStartError;
+
+    private void Load()
+    {
+        _loading = true;
+        var s = _store.Current;
+        AlertsEnabled = s.AlertsEnabled;
+        CpuLimit = s.CpuLimitC;
+        GpuLimit = s.GpuLimitC;
+        DriveLimit = s.DriveLimitC;
+        SustainSeconds = s.SustainSeconds;
+        RepeatMinutes = s.RepeatMinutes;
+        MinimizeToTray = s.MinimizeToTrayOnClose;
+        ShowTempInTray = s.ShowTempInTrayIcon;
+        RefreshAutoStart();
+        _loading = false;
+    }
+
+    public void RefreshAutoStart()
+    {
+        bool was = _loading;
+        _loading = true;
+        StartAtSignIn = _autoStart.IsEnabled;
+        _loading = was;
+
+        string? registered = _autoStart.RegisteredPath;
+        string? current = Environment.ProcessPath;
+        AutoStartNote =
+            registered is not null && current is not null && !string.Equals(Path.GetFullPath(registered), current, StringComparison.OrdinalIgnoreCase)
+                ? $"Sign-in starts a different copy: {registered}. Switch this off and on to use this one."
+            : !IsElevated ? "Changing this needs administrator rights (it creates a scheduled task, because Windows won't auto-start admin apps any other way)."
+            : current is not null && current.Contains(@"\bin\Debug\", StringComparison.OrdinalIgnoreCase)
+                ? "This is a development build. For daily use, switch this on from the published PcWorkbench.exe instead."
+            : null;
+    }
+
+    private static int Clamp(double v, int min, int max) => (int)Math.Clamp(Math.Round(double.IsNaN(v) ? min : v), min, max);
+
+    partial void OnAlertsEnabledChanged(bool value) => Save(s => s.AlertsEnabled = value);
+    partial void OnCpuLimitChanged(double value) => Save(s => s.CpuLimitC = Clamp(value, 40, 110));
+    partial void OnGpuLimitChanged(double value) => Save(s => s.GpuLimitC = Clamp(value, 40, 110));
+    partial void OnDriveLimitChanged(double value) => Save(s => s.DriveLimitC = Clamp(value, 30, 90));
+    partial void OnSustainSecondsChanged(double value) => Save(s => s.SustainSeconds = Clamp(value, 0, 300));
+    partial void OnRepeatMinutesChanged(double value) => Save(s => s.RepeatMinutes = Clamp(value, 1, 240));
+    partial void OnMinimizeToTrayChanged(bool value) => Save(s => s.MinimizeToTrayOnClose = value);
+    partial void OnShowTempInTrayChanged(bool value) => Save(s => s.ShowTempInTrayIcon = value);
+
+    private void Save(Action<AppSettings> change)
+    {
+        if (!_loading) _store.Update(change);
+    }
+
+    partial void OnStartAtSignInChanged(bool value)
+    {
+        if (_loading) return;
+        AutoStartError = null;
+        try
+        {
+            if (value) _autoStart.Enable(Environment.ProcessPath!);
+            else _autoStart.Disable();
+        }
+        catch (Exception e) when (e is UnauthorizedAccessException or System.Runtime.InteropServices.COMException or InvalidOperationException)
+        {
+            AutoStartError = IsElevated ? $"Couldn't change it: {e.Message}" : "Restart as administrator to change this.";
+        }
+        RefreshAutoStart();
+    }
+
+    [RelayCommand]
+    private void SendTestAlert() => _alerts.SendTestAlert();
+
+    [RelayCommand]
+    private void RestoreDefaults()
+    {
+        var d = new AppSettings();
+        CpuLimit = d.CpuLimitC;
+        GpuLimit = d.GpuLimitC;
+        DriveLimit = d.DriveLimitC;
+        SustainSeconds = d.SustainSeconds;
+        RepeatMinutes = d.RepeatMinutes;
+    }
+
+    [RelayCommand]
+    private void ClearHistory() => History.Clear();
+}

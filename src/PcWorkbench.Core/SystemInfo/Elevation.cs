@@ -16,13 +16,13 @@ public static class Elevation
     }
 
     /// <summary>Starts this executable again with the UAC "runas" verb. Returns false if the user declined the prompt.</summary>
-    public static bool TryRestartElevated()
+    public static bool TryRestartElevated(string arguments = "")
     {
         string? exe = Environment.ProcessPath;
         if (exe is null) return false;
         try
         {
-            Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true, Verb = "runas" });
+            Process.Start(new ProcessStartInfo(exe, arguments) { UseShellExecute = true, Verb = "runas" });
             return true;
         }
         catch (Win32Exception)
