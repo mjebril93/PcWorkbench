@@ -13,6 +13,7 @@ using PcWorkbench.Core.Cleaner;
 using PcWorkbench.Core.DiskUsage;
 using PcWorkbench.Core.Drives;
 using PcWorkbench.Core.Hardware;
+using PcWorkbench.Core.Processes;
 using PcWorkbench.Core.Settings;
 using PcWorkbench.Core.Startup;
 using PcWorkbench.Core.SystemInfo;
@@ -60,6 +61,7 @@ public partial class App : Application
                 services.AddSingleton<IFolderScanner>(_ => new FolderScanner());
                 services.AddSingleton<IDriveHealthService, DriveHealthService>();
                 services.AddSingleton<IBatteryService, BatteryService>();
+                services.AddSingleton<IProcessService, ProcessService>();
                 services.AddSingleton<ISettingsStore>(_ => new SettingsStore());
                 services.AddSingleton<IAutoStart>(_ => new AutoStart());
 
@@ -88,6 +90,8 @@ public partial class App : Application
                 services.AddSingleton<DriveHealthPage>();
                 services.AddSingleton<BatteryViewModel>();
                 services.AddSingleton<BatteryPage>();
+                services.AddSingleton<ProcessesViewModel>();
+                services.AddSingleton<ProcessesPage>();
                 services.AddSingleton<SettingsViewModel>();
                 services.AddSingleton<SettingsPage>();
             })

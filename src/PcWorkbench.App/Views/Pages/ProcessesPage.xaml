@@ -1,0 +1,85 @@
+<Page x:Class="PcWorkbench.App.Views.Pages.ProcessesPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      x:Name="Root"
+      ScrollViewer.CanContentScroll="False"
+      Title="Processes">
+    <Grid Margin="0,8,0,0">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Style="{StaticResource PageTitle}" Text="Processes" />
+                <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" Margin="0,4,0,0" Text="{Binding Summary}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <ui:TextBox Width="240" PlaceholderText="Search name or PID" Margin="0,0,8,0"
+                            Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}">
+                    <ui:TextBox.Icon><ui:SymbolIcon Symbol="Search24" /></ui:TextBox.Icon>
+                </ui:TextBox>
+                <TextBlock Style="{StaticResource TextSecondary}" Text="Sort by" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <ComboBox Width="120" ItemsSource="{Binding SortOptions}" SelectedItem="{Binding SortBy}" />
+            </StackPanel>
+        </Grid>
+
+        <ui:InfoBar Grid.Row="1" Margin="0,0,0,12" IsClosable="True" IsOpen="{Binding ShowMessage, Mode=TwoWay}"
+                    Severity="{Binding MessageSeverity}" Title="{Binding MessageTitle}" Message="{Binding MessageText}" />
+
+        <Grid Grid.Row="2" Margin="12,0,12,4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="70" />
+                <ColumnDefinition Width="100" />
+                <ColumnDefinition Width="150" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Style="{StaticResource StatLabel}" Text="NAME" Margin="44,0,0,0" />
+            <TextBlock Grid.Column="1" Style="{StaticResource StatLabel}" Text="CPU" TextAlignment="Right" />
+            <TextBlock Grid.Column="2" Style="{StaticResource StatLabel}" Text="MEMORY" TextAlignment="Right" />
+        </Grid>
+
+        <ui:ListView Grid.Row="3" ItemsSource="{Binding View}" VirtualizingPanel.IsVirtualizing="True"
+                     VirtualizingPanel.ScrollUnit="Pixel" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ui:ListView.ItemTemplate>
+                <DataTemplate>
+                    <Grid Margin="0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="70" />
+                            <ColumnDefinition Width="100" />
+                            <ColumnDefinition Width="150" />
+                        </Grid.ColumnDefinitions>
+                        <Grid Width="24" Height="24" Margin="0,0,14,0" VerticalAlignment="Center">
+                            <ui:SymbolIcon Symbol="WindowConsole20" FontSize="20" Visibility="{Binding Icon, Converter={StaticResource NullToCollapsed}, ConverterParameter=invert}" />
+                            <Image Source="{Binding Icon}" Width="24" Height="24" RenderOptions.BitmapScalingMode="HighQuality" />
+                        </Grid>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Style="{StaticResource TextPrimary}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="2" Style="{StaticResource TextPrimary}" Text="{Binding CpuText}" TextAlignment="Right" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="3" Style="{StaticResource TextPrimary}" Text="{Binding MemoryText}" TextAlignment="Right" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="4" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <ui:Button Appearance="Transparent" Padding="8" Margin="0,0,4,0" ToolTip="Show file in Explorer"
+                                       IsEnabled="{Binding Path, Converter={StaticResource NullToFalse}}"
+                                       Command="{Binding DataContext.OpenLocationCommand, ElementName=Root}" CommandParameter="{Binding}">
+                                <ui:Button.Icon><ui:SymbolIcon Symbol="FolderOpen24" /></ui:Button.Icon>
+                            </ui:Button>
+                            <ui:Button Content="End task" IsEnabled="{Binding CanEnd}" ToolTip="{Binding EndTooltip}" ToolTipService.ShowOnDisabled="True" Command="{Binding DataContext.EndCommand, ElementName=Root}" CommandParameter="{Binding}" />
+                        </StackPanel>
+                    </Grid>
+                </DataTemplate>
+            </ui:ListView.ItemTemplate>
+        </ui:ListView>
+    </Grid>
+</Page>

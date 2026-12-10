@@ -13,6 +13,7 @@
             </ResourceDictionary.MergedDictionaries>
 
             <conv:NullToCollapsedConverter x:Key="NullToCollapsed" />
+            <conv:NullToFalseConverter x:Key="NullToFalse" />
             <conv:BoolToVisibilityConverter x:Key="BoolToVisible" />
 
             <Style x:Key="PageTitle" TargetType="TextBlock">
