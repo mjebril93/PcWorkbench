@@ -1,0 +1,155 @@
+<Page x:Class="PcWorkbench.App.Views.Pages.MonitorPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      xmlns:controls="clr-namespace:PcWorkbench.App.Controls"
+      Title="Hardware monitor">
+    <Page.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+        <Style x:Key="Secondary" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style x:Key="Primary" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            <Setter Property="FontSize" Value="13" />
+        </Style>
+
+        <DataTemplate x:Key="TileTemplate">
+            <ui:Card Margin="6" Padding="16,12">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Secondary}" Text="{Binding Title}" />
+                    <TextBlock Text="{Binding Value}" FontSize="30" FontWeight="SemiBold" Margin="0,2,0,0"
+                               Foreground="{Binding ValueBrush}" />
+                </StackPanel>
+            </ui:Card>
+        </DataTemplate>
+
+        <DataTemplate x:Key="LegendTemplate">
+            <StackPanel Orientation="Horizontal" Margin="0,0,16,0">
+                <Rectangle Width="12" Height="3" Fill="{Binding Brush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <TextBlock Style="{StaticResource Secondary}" Text="{Binding Name}" />
+            </StackPanel>
+        </DataTemplate>
+    </Page.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,8,0,0">
+            <Grid Margin="0,0,0,16">
+                <TextBlock Text="Hardware monitor" FontSize="28" FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                <ui:Button HorizontalAlignment="Right" Content="Reset min/max" Command="{Binding ResetMinMaxCommand}">
+                    <ui:Button.Icon>
+                        <ui:SymbolIcon Symbol="ArrowReset24" />
+                    </ui:Button.Icon>
+                </ui:Button>
+            </Grid>
+
+            <Grid Margin="0,0,0,12" Visibility="{Binding ShowDriverWarning, Converter={StaticResource BoolToVis}}">
+                <ui:InfoBar IsOpen="True" IsClosable="False" Severity="Informational"
+                            Title="CPU and motherboard sensors need the PawnIO driver"
+                            Message="Install the free PawnIO driver, then restart PcWorkbench as administrator. GPU and drive sensors work without it." />
+                <ui:Button Content="Open pawnio.eu" Command="{Binding OpenPawnIoSiteCommand}"
+                           HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,16,0" />
+            </Grid>
+            <ui:InfoBar Margin="0,0,0,12" IsOpen="{Binding ShowAdminWarning, Mode=OneTime}" IsClosable="False" Severity="Informational"
+                        Title="Restart as administrator to see CPU and motherboard sensors" Message="" />
+
+            <ui:ProgressRing IsIndeterminate="True" HorizontalAlignment="Left" Margin="0,0,0,12"
+                             Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}" />
+
+            <UniformGrid Columns="4" Margin="-6,0">
+                <ContentControl Content="{Binding CpuTemp}" ContentTemplate="{StaticResource TileTemplate}" />
+                <ContentControl Content="{Binding CpuLoad}" ContentTemplate="{StaticResource TileTemplate}" />
+                <ContentControl Content="{Binding GpuTemp}" ContentTemplate="{StaticResource TileTemplate}" />
+                <ContentControl Content="{Binding GpuLoad}" ContentTemplate="{StaticResource TileTemplate}" />
+            </UniformGrid>
+
+            <UniformGrid Columns="2" Margin="-6,6,-6,0">
+                <ui:Card Margin="6" Padding="16,12">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,8">
+                            <TextBlock Style="{StaticResource Primary}" FontWeight="SemiBold" Text="Temperature · last 60 s" />
+                            <ItemsControl HorizontalAlignment="Right" ItemsSource="{Binding TempSeries}" ItemTemplate="{StaticResource LegendTemplate}">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                        </Grid>
+                        <controls:LineChart Height="160" Series="{Binding TempSeries}" Maximum="100" Unit="°"
+                                            Version="{Binding ChartVersion}" />
+                    </StackPanel>
+                </ui:Card>
+                <ui:Card Margin="6" Padding="16,12">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,8">
+                            <TextBlock Style="{StaticResource Primary}" FontWeight="SemiBold" Text="Load · last 60 s" />
+                            <ItemsControl HorizontalAlignment="Right" ItemsSource="{Binding LoadSeries}" ItemTemplate="{StaticResource LegendTemplate}">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                        </Grid>
+                        <controls:LineChart Height="160" Series="{Binding LoadSeries}" Maximum="100" Unit="%"
+                                            Version="{Binding ChartVersion}" />
+                    </StackPanel>
+                </ui:Card>
+            </UniformGrid>
+
+            <TextBlock Text="Sensors" FontSize="20" FontWeight="SemiBold" Margin="0,20,0,8"
+                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+
+            <ItemsControl ItemsSource="{Binding Devices}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <ui:CardExpander Margin="0,0,0,8" IsExpanded="True">
+                            <ui:CardExpander.Icon>
+                                <ui:SymbolIcon Symbol="{Binding Icon}" />
+                            </ui:CardExpander.Icon>
+                            <ui:CardExpander.Header>
+                                <TextBlock Style="{StaticResource Primary}" FontSize="14" FontWeight="SemiBold" Text="{Binding Name}" />
+                            </ui:CardExpander.Header>
+                            <ItemsControl ItemsSource="{Binding Groups}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Width="360" Margin="0,0,24,16">
+                                            <Grid Margin="0,0,0,4">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="80" />
+                                                    <ColumnDefinition Width="70" />
+                                                    <ColumnDefinition Width="70" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Style="{StaticResource Primary}" FontWeight="SemiBold" Text="{Binding Title}" />
+                                                <TextBlock Grid.Column="1" Style="{StaticResource Secondary}" Text="Value" TextAlignment="Right" />
+                                                <TextBlock Grid.Column="2" Style="{StaticResource Secondary}" Text="Min" TextAlignment="Right" />
+                                                <TextBlock Grid.Column="3" Style="{StaticResource Secondary}" Text="Max" TextAlignment="Right" />
+                                            </Grid>
+                                            <ItemsControl ItemsSource="{Binding Rows}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Grid Margin="0,2">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="80" />
+                                                                <ColumnDefinition Width="70" />
+                                                                <ColumnDefinition Width="70" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Style="{StaticResource Secondary}" FontSize="13" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                                                            <TextBlock Grid.Column="1" Style="{StaticResource Primary}" Text="{Binding Value}" TextAlignment="Right" />
+                                                            <TextBlock Grid.Column="2" Style="{StaticResource Secondary}" FontSize="13" Text="{Binding Min}" TextAlignment="Right" />
+                                                            <TextBlock Grid.Column="3" Style="{StaticResource Secondary}" FontSize="13" Text="{Binding Max}" TextAlignment="Right" />
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ui:CardExpander>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

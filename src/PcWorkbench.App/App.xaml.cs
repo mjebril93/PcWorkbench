@@ -7,6 +7,7 @@ using PcWorkbench.App.Services;
 using PcWorkbench.App.ViewModels;
 using PcWorkbench.App.Views;
 using PcWorkbench.App.Views.Pages;
+using PcWorkbench.Core.Hardware;
 using PcWorkbench.Core.SystemInfo;
 using Wpf.Ui.Abstractions;
 
@@ -29,6 +30,7 @@ public partial class App : Application
 
                 // Core services
                 services.AddSingleton<ISystemInfoService, SystemInfoService>();
+                services.AddSingleton<IHardwareMonitorService, HardwareMonitorService>();
 
                 // Shell
                 services.AddSingleton<MainWindowViewModel>();
@@ -37,6 +39,8 @@ public partial class App : Application
                 // Pages (singletons so each page keeps its state while you move around)
                 services.AddSingleton<DashboardViewModel>();
                 services.AddSingleton<DashboardPage>();
+                services.AddSingleton<MonitorViewModel>();
+                services.AddSingleton<MonitorPage>();
             })
             .Build();
 

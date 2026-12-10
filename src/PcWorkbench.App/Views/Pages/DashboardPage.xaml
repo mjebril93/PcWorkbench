@@ -70,6 +70,15 @@
                         <TextBlock Style="{StaticResource CardSub}" Text="{Binding Bios, StringFormat=BIOS: {0}}" />
                     </StackPanel>
                 </ui:Card>
+                <ui:Card Margin="6" VerticalAlignment="Stretch" VerticalContentAlignment="Top">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource CardLabel}" Text="TEMPERATURES" />
+                        <TextBlock Style="{StaticResource CardValue}">
+                            <Run Text="CPU " /><Run Text="{Binding CpuTemp, Mode=OneWay}" /><Run Text="   GPU " /><Run Text="{Binding GpuTemp, Mode=OneWay}" />
+                        </TextBlock>
+                        <TextBlock Style="{StaticResource CardSub}" Text="{Binding Loads}" />
+                    </StackPanel>
+                </ui:Card>
             </UniformGrid>
 
             <TextBlock Text="Drives" FontSize="20" FontWeight="SemiBold" Margin="0,20,0,8"

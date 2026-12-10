@@ -1,7 +1,9 @@
 using System.Collections.ObjectModel;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using System.Windows;
 using PcWorkbench.Core.Common;
+using PcWorkbench.Core.Hardware;
 using PcWorkbench.Core.SystemInfo;
 
 namespace PcWorkbench.App.ViewModels;
@@ -11,6 +13,8 @@ public sealed record DriveItem(string Name, string Detail, double UsedPercent, b
 public partial class DashboardViewModel : ObservableObject
 {
     private readonly ISystemInfoService _systemInfo;
+    private readonly IHardwareMonitorService _monitor;
+    private bool _active;
     private readonly DispatcherTimer _timer;
     private SystemSnapshot? _snapshot;
     private bool _refreshing;
@@ -27,12 +31,17 @@ public partial class DashboardViewModel : ObservableObject
     [ObservableProperty] private string _bios = "";
     [ObservableProperty] private string _memoryDetail = "";
     [ObservableProperty] private double _memoryUsedPercent;
+    [ObservableProperty] private string _cpuTemp = "…";
+    [ObservableProperty] private string _gpuTemp = "…";
+    [ObservableProperty] private string _loads = "";
 
     public ObservableCollection<DriveItem> Drives { get; } = [];
 
-    public DashboardViewModel(ISystemInfoService systemInfo)
+    public DashboardViewModel(ISystemInfoService systemInfo, IHardwareMonitorService monitor)
     {
         _systemInfo = systemInfo;
+        _monitor = monitor;
+        _monitor.Updated += (_, s) => Application.Current?.Dispatcher.InvokeAsync(() => { if (_active) ApplyTemps(s.Headline); });
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         _timer.Tick += async (_, _) => await RefreshAsync();
     }
@@ -40,6 +49,11 @@ public partial class DashboardViewModel : ObservableObject
     /// <summary>Called when the page is shown. Loads once, then refreshes live values while visible.</summary>
     public async Task ActivateAsync()
     {
+        if (!_active)
+        {
+            _active = true;
+            _monitor.Acquire();
+        }
         if (_snapshot is null)
         {
             _snapshot = await Task.Run(_systemInfo.GetSnapshot);
@@ -49,7 +63,20 @@ public partial class DashboardViewModel : ObservableObject
         _timer.Start();
     }
 
-    public void Deactivate() => _timer.Stop();
+    public void Deactivate()
+    {
+        _timer.Stop();
+        if (!_active) return;
+        _active = false;
+        _monitor.Release();
+    }
+
+    private void ApplyTemps(HeadlineReadings h)
+    {
+        CpuTemp = h.CpuTemp is float c ? $"{c:0} °C" : "n/a";
+        GpuTemp = h.GpuTemp is float g ? $"{g:0} °C" : "n/a";
+        Loads = $"Load: CPU {(h.CpuLoad is float cl ? $"{cl:0}%" : "n/a")} · GPU {(h.GpuLoad is float gl ? $"{gl:0}%" : "n/a")}";
+    }
 
     private async Task RefreshAsync()
     {
