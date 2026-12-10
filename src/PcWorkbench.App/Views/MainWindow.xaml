@@ -54,6 +54,7 @@
                         <ui:SymbolIcon Symbol="Temperature24" />
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
+                <ui:NavigationViewItemHeader Text="CLEAN UP" Margin="10,8,0,0" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
                 <ui:NavigationViewItem Content="Junk cleaner" TargetPageType="{x:Type pages:CleanerPage}">
                     <ui:NavigationViewItem.Icon>
                         <ui:SymbolIcon Symbol="Broom24" />
@@ -64,6 +65,12 @@
                         <ui:SymbolIcon Symbol="Wrench24" />
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
+                <ui:NavigationViewItem Content="Disk usage" TargetPageType="{x:Type pages:DiskUsagePage}">
+                    <ui:NavigationViewItem.Icon>
+                        <ui:SymbolIcon Symbol="DataPie24" />
+                    </ui:NavigationViewItem.Icon>
+                </ui:NavigationViewItem>
+                <ui:NavigationViewItemHeader Text="CONTROL" Margin="10,8,0,0" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
                 <ui:NavigationViewItem Content="Startup apps" TargetPageType="{x:Type pages:StartupPage}">
                     <ui:NavigationViewItem.Icon>
                         <ui:SymbolIcon Symbol="Rocket24" />
@@ -74,9 +81,9 @@
                         <ui:SymbolIcon Symbol="TaskListLtr24" />
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
-                <ui:NavigationViewItem Content="File unlocker" TargetPageType="{x:Type pages:UnlockerPage}">
+                <ui:NavigationViewItem Content="Installed apps" TargetPageType="{x:Type pages:AppsPage}">
                     <ui:NavigationViewItem.Icon>
-                        <ui:SymbolIcon Symbol="LockOpen24" />
+                        <ui:SymbolIcon Symbol="Apps24" />
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
                 <ui:NavigationViewItem Content="Right-click menu" TargetPageType="{x:Type pages:ContextMenuPage}">
@@ -84,19 +91,20 @@
                         <ui:SymbolIcon Symbol="CursorClick24" />
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
-                <ui:NavigationViewItem Content="Installed apps" TargetPageType="{x:Type pages:AppsPage}">
+                <ui:NavigationViewItem Content="File unlocker" TargetPageType="{x:Type pages:UnlockerPage}">
                     <ui:NavigationViewItem.Icon>
-                        <ui:SymbolIcon Symbol="Apps24" />
+                        <ui:SymbolIcon Symbol="LockOpen24" />
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
-                <ui:NavigationViewItem Content="Disk usage" TargetPageType="{x:Type pages:DiskUsagePage}">
-                    <ui:NavigationViewItem.Icon>
-                        <ui:SymbolIcon Symbol="DataPie24" />
-                    </ui:NavigationViewItem.Icon>
-                </ui:NavigationViewItem>
+                <ui:NavigationViewItemHeader Text="HARDWARE" Margin="10,8,0,0" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
                 <ui:NavigationViewItem Content="Drive health" TargetPageType="{x:Type pages:DriveHealthPage}">
                     <ui:NavigationViewItem.Icon>
                         <ui:SymbolIcon Symbol="Storage24" />
+                    </ui:NavigationViewItem.Icon>
+                </ui:NavigationViewItem>
+                <ui:NavigationViewItem Content="Drivers" TargetPageType="{x:Type pages:DriversPage}">
+                    <ui:NavigationViewItem.Icon>
+                        <ui:SymbolIcon Symbol="DeveloperBoard24" />
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
                 <ui:NavigationViewItem Content="Battery" TargetPageType="{x:Type pages:BatteryPage}" Visibility="{Binding BatteryVisibility}">
