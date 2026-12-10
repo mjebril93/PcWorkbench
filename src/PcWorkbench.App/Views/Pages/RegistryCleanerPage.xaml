@@ -41,7 +41,7 @@
         </StackPanel>
 
     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="0,0,0,16">
+        <StackPanel Margin="0,0,14,16">
             <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Margin="0,0,0,12" TextWrapping="Wrap"
                        Text="Only safe, clearly broken entries are checked. Registry cleaning won't make your PC noticeably faster; it tidies up after uninstalled programs." />
 

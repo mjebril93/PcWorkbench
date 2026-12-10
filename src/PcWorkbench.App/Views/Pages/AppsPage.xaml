@@ -44,7 +44,7 @@
                   VirtualizingPanel.ScrollUnit="Pixel" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
             <ui:ListView.ItemTemplate>
                 <DataTemplate>
-                    <Grid Margin="0,6">
+                    <Grid Margin="0,6,14,6">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />

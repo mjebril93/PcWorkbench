@@ -69,7 +69,7 @@
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
             <ui:ListView.ItemTemplate>
                 <DataTemplate>
-                    <Grid Margin="4,6">
+                    <Grid Margin="4,6,18,6">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="14" />
                             <ColumnDefinition Width="*" />

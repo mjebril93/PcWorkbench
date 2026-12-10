@@ -5,7 +5,7 @@
       ScrollViewer.CanContentScroll="False"
       Title="Battery">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="0,8,0,0">
+        <StackPanel Margin="0,8,14,0">
             <TextBlock Style="{StaticResource PageTitle}" Text="Battery" Margin="0,0,0,16" />
             <TextBlock Style="{StaticResource TextSecondary}" FontSize="14" Text="No battery found on this PC."
                        Visibility="{Binding NoBattery, Converter={StaticResource BoolToVisible}}" />

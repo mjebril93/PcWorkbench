@@ -49,7 +49,7 @@
         </StackPanel>
 
     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="0,0,0,16">
+        <StackPanel Margin="0,0,14,16">
             <StackPanel Margin="0,16,0,0" Visibility="{Binding HasResult, Converter={StaticResource BoolToVisible}}">
                 <Grid Margin="0,0,0,10">
                     <Grid.ColumnDefinitions>

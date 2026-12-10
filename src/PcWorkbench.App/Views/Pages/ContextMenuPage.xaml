@@ -16,11 +16,15 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource TextSecondary}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap"
+                       Text="Switching an entry off only hides it; nothing is deleted. On Windows 11 these appear under &quot;Show more options&quot;. Entries from Store apps aren't listed." />
             <StackPanel>
                 <TextBlock Style="{StaticResource PageTitle}" Text="Right-click menu" />
                 <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" Margin="0,4,0,0" Text="{Binding Summary}" />
-                <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap"
-                           Text="Switching an entry off only hides it; nothing is deleted. On Windows 11 these appear under &quot;Show more options&quot;. Entries from Store apps aren't listed." />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="16,4,0,0">
                 <CheckBox Content="Show Windows entries" IsChecked="{Binding ShowWindowsEntries}" Margin="0,0,12,0" VerticalAlignment="Center" />
@@ -45,7 +49,7 @@
         <ui:ListView Grid.Row="2" ItemsSource="{Binding View}" VirtualizingPanel.ScrollUnit="Pixel" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
             <ui:ListView.ItemTemplate>
                 <DataTemplate>
-                    <Grid Margin="0,6">
+                    <Grid Margin="0,6,14,6">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />

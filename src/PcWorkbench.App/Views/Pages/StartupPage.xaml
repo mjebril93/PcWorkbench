@@ -31,7 +31,7 @@
                 <TextBlock Style="{StaticResource Secondary}" FontSize="13" Margin="0,4,0,0" Text="{Binding Summary}" TextWrapping="Wrap" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                <ui:TextBox Width="240" PlaceholderText="Search name, publisher, command"
+                <ui:TextBox Width="240" PlaceholderText="Search startup apps"
                             Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,0">
                     <ui:TextBox.Icon><ui:SymbolIcon Symbol="Search24" /></ui:TextBox.Icon>
                 </ui:TextBox>
@@ -53,7 +53,7 @@
         </StackPanel>
 
         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
-            <ItemsControl ItemsSource="{Binding View}">
+            <ItemsControl Margin="0,0,14,0" ItemsSource="{Binding View}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <ui:Card Margin="0,0,0,6" Padding="16,10">

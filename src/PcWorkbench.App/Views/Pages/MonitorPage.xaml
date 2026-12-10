@@ -35,7 +35,7 @@
     </Page.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="0,8,0,0">
+        <StackPanel Margin="0,8,14,0">
             <Grid Margin="0,0,0,16">
                 <TextBlock Text="Hardware monitor" FontSize="28" FontWeight="SemiBold"
                            Foreground="{DynamicResource TextFillColorPrimaryBrush}" />

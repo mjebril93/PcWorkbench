@@ -35,7 +35,7 @@
         <ui:InfoBar Grid.Row="1" Margin="0,0,0,12" IsClosable="True" IsOpen="{Binding ShowMessage, Mode=TwoWay}"
                     Severity="{Binding MessageSeverity}" Title="{Binding MessageTitle}" Message="{Binding MessageText}" />
 
-        <Grid Grid.Row="2" Margin="12,0,12,4">
+        <Grid Grid.Row="2" Margin="12,0,26,4">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="70" />
@@ -51,7 +51,7 @@
                      VirtualizingPanel.ScrollUnit="Pixel" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
             <ui:ListView.ItemTemplate>
                 <DataTemplate>
-                    <Grid Margin="0,4">
+                    <Grid Margin="0,4,14,4">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
