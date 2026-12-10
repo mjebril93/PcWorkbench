@@ -101,6 +101,16 @@ public partial class DiskUsageViewModel : ObservableObject
         SelectedLocation = dialog.FolderName;
     }
 
+    /// <summary>Used by "Analyze disk usage" in Explorer's right-click menu.</summary>
+    public async Task ScanPathAsync(string path)
+    {
+        if (IsScanning || !Directory.Exists(path)) return;
+        path = Path.GetFullPath(path);
+        if (!Locations.Contains(path, StringComparer.OrdinalIgnoreCase)) Locations.Add(path);
+        SelectedLocation = Locations.First(l => l.Equals(path, StringComparison.OrdinalIgnoreCase));
+        await ScanAsync();
+    }
+
     private bool CanScan() => !IsScanning && !string.IsNullOrEmpty(SelectedLocation);
 
     [RelayCommand(CanExecute = nameof(CanScan))]

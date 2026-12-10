@@ -1,0 +1,110 @@
+<Page x:Class="PcWorkbench.App.Views.Pages.UnlockerPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      x:Name="Root"
+      AllowDrop="True"
+      ScrollViewer.CanContentScroll="False"
+      Title="File unlocker">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,8,0,16">
+            <TextBlock Style="{StaticResource PageTitle}" Text="File unlocker" />
+            <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" Margin="0,4,0,16" TextWrapping="Wrap"
+                       Text="Can't delete, move or rename something because it's &quot;open in another program&quot;? Find out which one. Drop a file or folder here, or right-click it in Explorer and choose Unlock with PcWorkbench." />
+
+            <ui:Card Padding="16">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ui:TextBox PlaceholderText="C:\path\to\file or folder" Text="{Binding Path, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,0">
+                        <ui:TextBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding CheckCommand}" />
+                        </ui:TextBox.InputBindings>
+                    </ui:TextBox>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <ui:Button Content="File…" Command="{Binding PickFileCommand}" Margin="0,0,8,0">
+                            <ui:Button.Icon><ui:SymbolIcon Symbol="Document24" /></ui:Button.Icon>
+                        </ui:Button>
+                        <ui:Button Content="Folder…" Command="{Binding PickFolderCommand}" Margin="0,0,8,0">
+                            <ui:Button.Icon><ui:SymbolIcon Symbol="Folder24" /></ui:Button.Icon>
+                        </ui:Button>
+                        <ui:Button Content="Check" Appearance="Primary" Command="{Binding CheckCommand}" MinWidth="90">
+                            <ui:Button.Icon><ui:SymbolIcon Symbol="LockOpen24" /></ui:Button.Icon>
+                        </ui:Button>
+                    </StackPanel>
+                </Grid>
+            </ui:Card>
+
+            <ProgressBar Height="4" IsIndeterminate="True" Margin="0,12,0,0"
+                         Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisible}}" />
+            <ui:InfoBar Margin="0,12,0,0" IsClosable="True" IsOpen="{Binding ShowMessage, Mode=TwoWay}"
+                        Severity="{Binding MessageSeverity}" Title="{Binding MessageTitle}" Message="{Binding MessageText}" />
+
+            <StackPanel Margin="0,16,0,0" Visibility="{Binding HasResult, Converter={StaticResource BoolToVisible}}">
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid Margin="0,0,12,0" VerticalAlignment="Top">
+                        <ui:SymbolIcon Symbol="CheckmarkCircle24" FontSize="28" Foreground="{DynamicResource SystemFillColorSuccessBrush}"
+                                       Visibility="{Binding IsFree, Converter={StaticResource BoolToVisible}}" />
+                        <ui:SymbolIcon Symbol="LockClosed24" FontSize="28" Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                                       Visibility="{Binding IsFree, Converter={StaticResource BoolToVisible}, ConverterParameter=invert}" />
+                    </Grid>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Style="{StaticResource TextPrimary}" FontSize="15" Text="{Binding ResultText}" TextWrapping="Wrap" />
+                        <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Text="{Binding Path}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                    </StackPanel>
+                </Grid>
+
+                <ItemsControl ItemsSource="{Binding Lockers}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <ui:Card Padding="16,10" Margin="0,0,0,6">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid Width="28" Height="28" Margin="0,0,14,0" VerticalAlignment="Center">
+                                        <ui:SymbolIcon Symbol="WindowConsole20" FontSize="22" Visibility="{Binding Icon, Converter={StaticResource NullToCollapsed}, ConverterParameter=invert}" />
+                                        <Image Source="{Binding Icon}" Width="28" Height="28" RenderOptions.BitmapScalingMode="HighQuality" />
+                                    </Grid>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Style="{StaticResource TextPrimary}" FontWeight="SemiBold" Text="{Binding Name}" />
+                                        <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Text="{Binding Details}" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <ui:Button Grid.Column="2" Content="End task" VerticalAlignment="Center" IsEnabled="{Binding CanEnd}"
+                                               Command="{Binding DataContext.EndCommand, ElementName=Root}" CommandParameter="{Binding}" />
+                                </Grid>
+                            </ui:Card>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <WrapPanel Margin="0,8,0,0">
+                    <ui:Button Content="End all" Appearance="Danger" Command="{Binding EndAllCommand}" Margin="0,0,8,8"
+                               Visibility="{Binding IsFree, Converter={StaticResource BoolToVisible}, ConverterParameter=invert}" />
+                    <ui:Button Content="Check again" Command="{Binding CheckCommand}" Margin="0,0,8,8">
+                        <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowSync24" /></ui:Button.Icon>
+                    </ui:Button>
+                    <ui:Button Content="Move to Recycle Bin" Command="{Binding DeleteCommand}" Margin="0,0,8,8">
+                        <ui:Button.Icon><ui:SymbolIcon Symbol="Delete24" /></ui:Button.Icon>
+                    </ui:Button>
+                    <ui:Button Content="Delete at next restart" Command="{Binding DeleteAtRestartCommand}" Margin="0,0,8,8"
+                               IsEnabled="{Binding IsElevated}" ToolTipService.ShowOnDisabled="True"
+                               ToolTip="Windows deletes it while restarting, before anything can open it. Needs administrator rights.">
+                        <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowClockwise24" /></ui:Button.Icon>
+                    </ui:Button>
+                    <ui:Button Content="Show in Explorer" Command="{Binding OpenLocationCommand}" Appearance="Transparent" Margin="0,0,8,8">
+                        <ui:Button.Icon><ui:SymbolIcon Symbol="FolderOpen24" /></ui:Button.Icon>
+                    </ui:Button>
+                </WrapPanel>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

@@ -11,11 +11,9 @@
     <Version>0.1.0</Version>
   </PropertyGroup>
 
-  <!-- Release builds always ask for admin; Debug runs as the current user and offers "Restart as administrator". -->
-  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
-    <ApplicationManifest>app.admin.manifest</ApplicationManifest>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)' != 'Release'">
+  <!-- Starts as the current user. Release builds then ask for admin themselves, but only when no copy is already
+       running, so Explorer's right-click entries can hand off to a running copy without a second prompt. -->
+  <PropertyGroup>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
 

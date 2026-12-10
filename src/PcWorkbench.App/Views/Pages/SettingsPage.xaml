@@ -102,6 +102,17 @@
                 </StackPanel>
             </ui:Card>
 
+            <!-- Explorer -->
+            <ui:Card Padding="20,16" Margin="0,0,0,10">
+                <Grid>
+                    <StackPanel Margin="0,0,80,0">
+                        <TextBlock Style="{StaticResource TextPrimary}" FontSize="16" FontWeight="SemiBold" Text="Explorer right-click menu" />
+                        <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" TextWrapping="Wrap" Text="{Binding ExplorerMenuNote}" />
+                    </StackPanel>
+                    <ui:ToggleSwitch HorizontalAlignment="Right" VerticalAlignment="Center" IsChecked="{Binding ExplorerMenuEnabled}" />
+                </Grid>
+            </ui:Card>
+
             <!-- History -->
             <ui:Card Padding="20,16">
                 <StackPanel>

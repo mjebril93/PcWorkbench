@@ -15,6 +15,7 @@ using PcWorkbench.Core.Drives;
 using PcWorkbench.Core.Hardware;
 using PcWorkbench.Core.Processes;
 using PcWorkbench.Core.Recovery;
+using PcWorkbench.Core.Shell;
 using PcWorkbench.Core.Settings;
 using PcWorkbench.Core.Startup;
 using PcWorkbench.Core.SystemInfo;
@@ -28,11 +29,10 @@ public partial class App : Application
     public const string RestartedArg = "--restarted";
 
     private const string MutexName = "PcWorkbench.SingleInstance";
-    private const string ShowEventName = "PcWorkbench.ShowWindow";
 
     private IHost? _host;
     private Mutex? _instanceMutex;
-    private EventWaitHandle? _showEvent;
+    private readonly CancellationTokenSource _stopChannel = new();
     private bool _exiting;
 
     public static IServiceProvider Services => ((App)Current)._host!.Services;
@@ -42,11 +42,23 @@ public partial class App : Application
         base.OnStartup(e);
         bool startInTray = e.Args.Contains("--tray", StringComparer.OrdinalIgnoreCase);
 
-        if (!TryBecomeOnlyInstance(e.Args.Contains(RestartedArg, StringComparer.OrdinalIgnoreCase), startInTray))
+        if (!TryBecomeOnlyInstance(e.Args, startInTray))
         {
             Shutdown();
             return;
         }
+
+#if !DEBUG
+        // The published exe starts as the current user (so right-click hand-offs never prompt); the first copy then
+        // asks for admin. If the prompt is declined it carries on without admin, showing the banner.
+        if (!Elevation.IsElevated && !e.Args.Contains(RestartedArg, StringComparer.OrdinalIgnoreCase)
+            && Elevation.TryRestartElevated(string.Join(" ", e.Args.Append(RestartedArg).Select(QuoteArg))))
+        {
+            ReleaseInstance();
+            Shutdown();
+            return;
+        }
+#endif
 
         _host = Host.CreateDefaultBuilder(e.Args)
             .ConfigureServices(services =>
@@ -64,6 +76,7 @@ public partial class App : Application
                 services.AddSingleton<IBatteryService, BatteryService>();
                 services.AddSingleton<IProcessService, ProcessService>();
                 services.AddSingleton<IRestorePointService, RestorePointService>();
+                services.AddSingleton(_ => new ExplorerMenu());
                 services.AddSingleton<ISettingsStore>(_ => new SettingsStore());
                 services.AddSingleton<IAutoStart>(_ => new AutoStart());
 
@@ -94,6 +107,8 @@ public partial class App : Application
                 services.AddSingleton<BatteryPage>();
                 services.AddSingleton<ProcessesViewModel>();
                 services.AddSingleton<ProcessesPage>();
+                services.AddSingleton<UnlockerViewModel>();
+                services.AddSingleton<UnlockerPage>();
                 services.AddSingleton<SettingsViewModel>();
                 services.AddSingleton<SettingsPage>();
             })
@@ -116,74 +131,78 @@ public partial class App : Application
         MainWindow = window;
         if (!startInTray) window.Show();
 
-        ListenForShowRequests();
+        InstanceChannel.Listen(args => Dispatcher.InvokeAsync(() => HandleCommand(args, fromAnotherLaunch: true)), _stopChannel.Token);
+        HandleCommand(e.Args, fromAnotherLaunch: false);
     }
 
-    /// <summary>
-    /// Only one copy runs (it owns the tray icon and the sensors). A second launch asks the first to show its window.
-    /// </summary>
-    private bool TryBecomeOnlyInstance(bool restarted, bool quiet)
+    private static string QuoteArg(string a) => a.Contains(' ') || a.Contains('"') || a.Length == 0 ? "\"" + a.Replace("\"", "\\\"") + "\"" : a;
+
+    private static string? ArgValue(string[] args, string name)
     {
+        int i = Array.FindIndex(args, a => a.Equals(name, StringComparison.OrdinalIgnoreCase));
+        return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
+    }
+
+    /// <summary>Acts on --unlock PATH, --disk PATH or --page NAME, from our own command line or from a later launch.</summary>
+    private async void HandleCommand(string[] args, bool fromAnotherLaunch)
+    {
+        if (_host is null) return;
+        if (ArgValue(args, "--unlock") is { } unlock)
+        {
+            ShowMainWindow(typeof(UnlockerPage));
+            await _host.Services.GetRequiredService<UnlockerViewModel>().CheckPathAsync(unlock);
+        }
+        else if (ArgValue(args, "--disk") is { } disk)
+        {
+            ShowMainWindow(typeof(DiskUsagePage));
+            await _host.Services.GetRequiredService<DiskUsageViewModel>().ScanPathAsync(disk);
+        }
+        else if (fromAnotherLaunch)
+        {
+            ShowMainWindow(ArgValue(args, "--page") is { } page ? MainWindow_PageType(page) : null);
+        }
+    }
+
+    private static Type? MainWindow_PageType(string name) => Views.MainWindow.PageType(name);
+
+    /// <summary>
+    /// Only one copy runs (it owns the tray icon and the sensors). A later launch passes its arguments to that copy
+    /// (e.g. a right-click "Unlock with PcWorkbench") and exits.
+    /// </summary>
+    private bool TryBecomeOnlyInstance(string[] args, bool quiet)
+    {
+        bool restarted = args.Contains(RestartedArg, StringComparer.OrdinalIgnoreCase);
+        bool otherRunning;
         try
         {
             _instanceMutex = new Mutex(true, MutexName, out bool createdNew);
-            if (!createdNew)
-            {
-                // After "Restart as administrator" the old copy needs a moment to close.
-                bool acquired = false;
-                try { acquired = _instanceMutex.WaitOne(restarted ? TimeSpan.FromSeconds(10) : TimeSpan.Zero); }
-                catch (AbandonedMutexException) { acquired = true; } // previous copy crashed: we own it now
-                if (!acquired)
-                {
-                    _instanceMutex.Dispose();
-                    _instanceMutex = null;
-                    if (!quiet) SignalExistingInstance();
-                    return false;
-                }
-            }
-            _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
-            return true;
+            if (createdNew) return true;
+            bool acquired = false;
+            // After "Restart as administrator" the old copy needs a moment to close.
+            try { acquired = _instanceMutex.WaitOne(restarted ? TimeSpan.FromSeconds(10) : TimeSpan.Zero); }
+            catch (AbandonedMutexException) { acquired = true; } // previous copy crashed: we own it now
+            if (acquired) return true;
+            _instanceMutex.Dispose();
+            _instanceMutex = null;
+            otherRunning = true;
         }
         catch (UnauthorizedAccessException)
         {
-            // The running copy is elevated; a normal process may not even open its handles.
-            if (!quiet)
-                MessageBox.Show("PcWorkbench is already running as administrator. Open it from its icon in the notification area.",
-                    "PcWorkbench", MessageBoxButton.OK, MessageBoxImage.Information);
-            return false;
+            otherRunning = true; // the running copy is elevated, so we can't even open its mutex
         }
-    }
 
-    private static void SignalExistingInstance()
-    {
-        try
-        {
-            if (EventWaitHandle.TryOpenExisting(ShowEventName, out var ev))
-                using (ev) ev.Set();
-        }
-        catch (UnauthorizedAccessException)
-        {
-            MessageBox.Show("PcWorkbench is already running as administrator. Open it from its icon in the notification area.",
+        if (otherRunning && !quiet && !InstanceChannel.TrySend(args.Where(a => !a.Equals(RestartedArg, StringComparison.OrdinalIgnoreCase)).ToArray()))
+            MessageBox.Show("PcWorkbench is already running but didn't respond. Open it from its icon in the notification area.",
                 "PcWorkbench", MessageBoxButton.OK, MessageBoxImage.Information);
-        }
+        return false;
     }
 
-    private void ListenForShowRequests()
+    private void ReleaseInstance()
     {
-        var ev = _showEvent!;
-        var thread = new Thread(() =>
-        {
-            try
-            {
-                while (ev.WaitOne())
-                {
-                    if (_exiting) return;
-                    Dispatcher.InvokeAsync(() => ShowMainWindow(null));
-                }
-            }
-            catch (ObjectDisposedException) { }
-        }) { IsBackground = true, Name = "PcWorkbench show-window listener" };
-        thread.Start();
+        if (_instanceMutex is null) return;
+        try { _instanceMutex.ReleaseMutex(); } catch (ApplicationException) { }
+        _instanceMutex.Dispose();
+        _instanceMutex = null;
     }
 
     public void ShowMainWindow(Type? page)
@@ -192,7 +211,7 @@ public partial class App : Application
         var window = _host.Services.GetRequiredService<MainWindow>();
         if (!window.IsVisible) window.Show();
         if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal;
-        window.Activate();
+        if (Environment.GetEnvironmentVariable("PCWORKBENCH_NO_ACTIVATE") != "1") window.Activate(); // automated checks stay in the background
         if (page is not null) window.ShowPage(page);
     }
 
@@ -222,7 +241,6 @@ public partial class App : Application
     {
         if (_exiting) return;
         _exiting = true;
-        _showEvent?.Set(); // wake the listener so it can finish
         Shutdown();
     }
 
@@ -236,12 +254,8 @@ public partial class App : Application
             await _host.StopAsync(TimeSpan.FromSeconds(2));
             _host.Dispose();
         }
-        _showEvent?.Dispose();
-        if (_instanceMutex is not null)
-        {
-            try { _instanceMutex.ReleaseMutex(); } catch (ApplicationException) { }
-            _instanceMutex.Dispose();
-        }
+        _stopChannel.Cancel();
+        ReleaseInstance();
         base.OnExit(e);
     }
 

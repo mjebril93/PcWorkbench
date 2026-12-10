@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using PcWorkbench.App.Services;
 using PcWorkbench.Core.Alerts;
 using PcWorkbench.Core.Settings;
+using PcWorkbench.Core.Shell;
 using PcWorkbench.Core.SystemInfo;
 
 namespace PcWorkbench.App.ViewModels;
@@ -14,10 +15,12 @@ public partial class SettingsViewModel : ObservableObject
     private readonly ISettingsStore _store;
     private readonly IAutoStart _autoStart;
     private readonly AlertService _alerts;
+    private readonly ExplorerMenu _menu;
     private bool _loading;
 
-    public SettingsViewModel(ISettingsStore store, IAutoStart autoStart, AlertService alerts)
+    public SettingsViewModel(ISettingsStore store, IAutoStart autoStart, AlertService alerts, ExplorerMenu menu)
     {
+        _menu = menu;
         _store = store;
         _autoStart = autoStart;
         _alerts = alerts;
@@ -35,6 +38,9 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private double _repeatMinutes;
     [ObservableProperty] private bool _minimizeToTray;
     [ObservableProperty] private bool _showTempInTray;
+
+    [ObservableProperty] private bool _explorerMenuEnabled;
+    [ObservableProperty] private string? _explorerMenuNote;
 
     [ObservableProperty] private bool _startAtSignIn;
     [ObservableProperty] private string? _autoStartNote;
@@ -61,7 +67,13 @@ public partial class SettingsViewModel : ObservableObject
         bool was = _loading;
         _loading = true;
         StartAtSignIn = _autoStart.IsEnabled;
+        ExplorerMenuEnabled = _menu.IsInstalled;
         _loading = was;
+
+        string? menuExe = _menu.InstalledExe;
+        ExplorerMenuNote = menuExe is not null && Environment.ProcessPath is { } exe && !string.Equals(menuExe, exe, StringComparison.OrdinalIgnoreCase)
+            ? $"The menu opens a different copy: {menuExe}. Switch this off and on to use this one."
+            : "Adds \"Unlock with PcWorkbench\" to files and folders, and \"Analyze disk usage\" to folders and drives. On Windows 11 they're under \"Show more options\".";
 
         string? registered = _autoStart.RegisteredPath;
         string? current = Environment.ProcessPath;
@@ -88,6 +100,14 @@ public partial class SettingsViewModel : ObservableObject
     private void Save(Action<AppSettings> change)
     {
         if (!_loading) _store.Update(change);
+    }
+
+    partial void OnExplorerMenuEnabledChanged(bool value)
+    {
+        if (_loading) return;
+        if (value) _menu.Install(Environment.ProcessPath!);
+        else _menu.Remove();
+        RefreshAutoStart();
     }
 
     partial void OnStartAtSignInChanged(bool value)

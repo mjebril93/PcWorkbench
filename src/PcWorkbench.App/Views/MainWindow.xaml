@@ -69,6 +69,11 @@
                         <ui:SymbolIcon Symbol="TaskListLtr24" />
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
+                <ui:NavigationViewItem Content="File unlocker" TargetPageType="{x:Type pages:UnlockerPage}">
+                    <ui:NavigationViewItem.Icon>
+                        <ui:SymbolIcon Symbol="LockOpen24" />
+                    </ui:NavigationViewItem.Icon>
+                </ui:NavigationViewItem>
                 <ui:NavigationViewItem Content="Installed apps" TargetPageType="{x:Type pages:AppsPage}">
                     <ui:NavigationViewItem.Icon>
                         <ui:SymbolIcon Symbol="Apps24" />

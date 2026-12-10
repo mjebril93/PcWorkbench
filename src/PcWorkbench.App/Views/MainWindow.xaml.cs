@@ -25,10 +25,13 @@ public partial class MainWindow : FluentWindow
     {
         string[] args = Environment.GetCommandLineArgs();
         int i = Array.FindIndex(args, a => a.Equals("--page", StringComparison.OrdinalIgnoreCase));
-        if (i < 0 || i + 1 >= args.Length) return typeof(DashboardPage);
-        string name = args[i + 1].EndsWith("Page", StringComparison.OrdinalIgnoreCase) ? args[i + 1] : args[i + 1] + "Page";
+        return i < 0 || i + 1 >= args.Length ? typeof(DashboardPage) : PageType(args[i + 1]) ?? typeof(DashboardPage);
+    }
+
+    public static Type? PageType(string name)
+    {
+        if (!name.EndsWith("Page", StringComparison.OrdinalIgnoreCase)) name += "Page";
         return typeof(DashboardPage).Assembly.GetTypes()
-            .FirstOrDefault(t => t.Namespace == typeof(DashboardPage).Namespace && t.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
-            ?? typeof(DashboardPage);
+            .FirstOrDefault(t => t.Namespace == typeof(DashboardPage).Namespace && t.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
     }
 }

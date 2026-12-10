@@ -11,6 +11,7 @@ public interface IProcessService
     string? GetImagePath(int pid);
     bool IsCritical(int pid, string name);
     EndOutcome End(ProcessSample process, bool tree);
+    EndOutcome End(int pid, long createTime, string name, bool tree);
 }
 
 /// <summary>
@@ -123,8 +124,11 @@ public sealed class ProcessService : IProcessService
         }
     }
 
-    public EndOutcome End(ProcessSample process, bool tree)
+    public EndOutcome End(ProcessSample process, bool tree) => End(process.Pid, process.CreateTime, process.Name, tree);
+
+    public EndOutcome End(int pid, long createTime, string name, bool tree)
     {
+        var process = new { Pid = pid, CreateTime = createTime, Name = name };
         if (process.Pid == Environment.ProcessId)
             return new(EndResult.IsSelf, "That's PcWorkbench itself. Use Exit in the tray menu instead.");
         if (IsCritical(process.Pid, process.Name))
