@@ -20,8 +20,8 @@ public sealed class AppSettings
     // Cleaning
     public bool RestorePointBeforeCleaning { get; set; } = true;
 
-    /// <summary>Global shortcut for the command bar, e.g. "Ctrl+Alt+Space"; "Off" disables it.</summary>
-    public string CommandBarHotkey { get; set; } = "Ctrl+Alt+Space";
+    /// <summary>Global shortcut for the command bar, e.g. "Alt+Shift+Space"; "Off" disables it. (Ctrl+Alt+Space clashes with Claude's quick entry.)</summary>
+    public string CommandBarHotkey { get; set; } = "Alt+Shift+Space";
 
     public AppSettings Clone() => (AppSettings)MemberwiseClone();
 }

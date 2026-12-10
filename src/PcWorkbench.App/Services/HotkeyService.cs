@@ -7,7 +7,7 @@ namespace PcWorkbench.App.Services;
 /// <summary>One system-wide shortcut (RegisterHotKey), delivered to a hidden message-only window.</summary>
 public sealed class HotkeyService : IDisposable
 {
-    public static readonly string[] Choices = ["Ctrl+Alt+Space", "Ctrl+Shift+Space", "Alt+Shift+Space", "Ctrl+Alt+K", "Ctrl+Shift+K", "Off"];
+    public static readonly string[] Choices = ["Alt+Shift+Space", "Alt+Space", "Ctrl+Alt+Space", "Ctrl+Shift+Space", "Ctrl+Alt+K", "Ctrl+Shift+K", "Off"];
 
     private const int Id = 0x5057; // "PW"
     private const int WmHotkey = 0x0312;

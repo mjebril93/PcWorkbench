@@ -31,7 +31,7 @@ public partial class SettingsViewModel : ObservableObject
     public bool IsElevated { get; } = Elevation.IsElevated;
 
     [ObservableProperty] private bool _alertsEnabled;
-    [ObservableProperty] private string _commandBarHotkey = "Ctrl+Alt+Space";
+    [ObservableProperty] private string _commandBarHotkey = "Alt+Shift+Space";
     [ObservableProperty] private string? _commandBarNote;
     public string[] HotkeyChoices { get; } = Services.HotkeyService.Choices;
     [ObservableProperty] private double _cpuLimit;
@@ -102,6 +102,7 @@ public partial class SettingsViewModel : ObservableObject
         CommandBarNote = app.CommandBarHotkeyProblem
             ?? (app.CommandBarHotkeyActive is { } k
                 ? $"Press {k} anywhere to open it. Works while PcWorkbench runs (also from the notification area)."
+                  + (k == "Alt+Space" ? " Note: this replaces Windows' Alt+Space window menu (Move, Size, Minimize) in every app." : "")
                 : "Off. You can still open it from the tray icon's menu.");
     }
 
