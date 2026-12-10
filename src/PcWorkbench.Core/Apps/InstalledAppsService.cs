@@ -36,6 +36,7 @@ public sealed class InstalledAppsService : IInstalledAppsService
     public Process? StartUninstall(InstalledApp app)
     {
         if (!app.CanUninstall) throw new InvalidOperationException($"{app.Name} has no uninstaller registered.");
+        Sentinel.OwnChanges.Record(Sentinel.WatchKind.App, app.RegistryKey);
         var (file, args) = SplitCommand(app.UninstallCommand!);
         // UseShellExecute lets Windows show the UAC prompt if the uninstaller needs admin.
         return Process.Start(new ProcessStartInfo(file, args) { UseShellExecute = true });

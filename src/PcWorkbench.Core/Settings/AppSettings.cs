@@ -26,5 +26,11 @@ public sealed class AppSettings
     /// <summary>winget package ids the user chose to ignore on the App updates page.</summary>
     public string[] IgnoredAppUpdates { get; set; } = [];
 
+    /// <summary>Sentinel: check startup, services, tasks, right-click entries, apps, hosts and Defender every 15 minutes.</summary>
+    public bool SentinelEnabled { get; set; } = true;
+
+    /// <summary>Sentinel: show a notification when something new can run automatically.</summary>
+    public bool SentinelNotify { get; set; } = true;
+
     public AppSettings Clone() => (AppSettings)MemberwiseClone();
 }

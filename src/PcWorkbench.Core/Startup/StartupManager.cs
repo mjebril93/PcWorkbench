@@ -37,8 +37,11 @@ public sealed class StartupManager : IStartupManager
 
     public void SetEnabled(StartupEntry entry, bool enabled)
     {
+        // Tell Sentinel this switch was flipped by you, through PcWorkbench.
+        Sentinel.OwnChanges.Record(Sentinel.WatchKind.Startup, Sentinel.SentinelSources.StartupKey(entry));
         if (entry.Source == StartupSource.ScheduledTask)
         {
+            Sentinel.OwnChanges.Record(Sentinel.WatchKind.Task, entry.Key);
             using var task = TaskService.Instance.GetTask(entry.Key)
                 ?? throw new InvalidOperationException($"Task '{entry.Key}' no longer exists.");
             task.Enabled = enabled;

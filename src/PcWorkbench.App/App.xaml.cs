@@ -14,6 +14,7 @@ using PcWorkbench.Core.DiskUsage;
 using PcWorkbench.Core.Drives;
 using PcWorkbench.Core.Drivers;
 using PcWorkbench.Core.AppUpdates;
+using PcWorkbench.Core.Sentinel;
 using PcWorkbench.Core.WinServices;
 using PcWorkbench.Core.Network;
 using PcWorkbench.Core.CommandBar;
@@ -86,6 +87,13 @@ public partial class App : Application
                 services.AddSingleton<IRestorePointService, RestorePointService>();
                 services.AddSingleton<IDriverService, DriverService>();
                 services.AddSingleton<IAppUpdater, WingetAppUpdater>();
+                services.AddSingleton<SentinelSources>();
+                services.AddSingleton(sp => new SentinelEngine(sp.GetRequiredService<SentinelSources>().CollectAll, () => Elevation.IsElevated,
+                    // Test copies keep their data next to their test settings, never in the real profile.
+                    Environment.GetEnvironmentVariable("PCWORKBENCH_SETTINGS_DIR") is { Length: > 0 } dir ? System.IO.Path.Combine(dir, "sentinel") : null));
+                services.AddSingleton<SentinelWatcher>();
+                services.AddSingleton<SentinelViewModel>();
+                services.AddSingleton<SentinelPage>();
                 services.AddSingleton<IServicesManager>(_ => new ServicesManager());
                 services.AddSingleton<INetworkService, NetworkService>();
                 services.AddSingleton<IAppIndex, AppIndex>();
@@ -166,6 +174,10 @@ public partial class App : Application
         var alerts = _host.Services.GetRequiredService<AlertService>();
         alerts.ShowMonitorRequested += (_, _) => ShowMainWindow(typeof(MonitorPage));
         alerts.Start();
+
+        var sentinel = _host.Services.GetRequiredService<SentinelWatcher>();
+        sentinel.ShowRequested += (_, _) => ShowMainWindow(typeof(SentinelPage));
+        sentinel.Start();
 
         var window = _host.Services.GetRequiredService<MainWindow>();
         window.Closing += OnMainWindowClosing;
@@ -317,6 +329,7 @@ public partial class App : Application
             _host.Services.GetService<AlertService>()?.Dispose();
             _host.Services.GetService<TrayService>()?.Dispose();
             _host.Services.GetService<HotkeyService>()?.Dispose();
+            _host.Services.GetService<SentinelWatcher>()?.Dispose();
             await _host.StopAsync(TimeSpan.FromSeconds(2));
             _host.Dispose();
         }

@@ -12,6 +12,7 @@ using PcWorkbench.Core.Common;
 using PcWorkbench.Core.Hardware;
 using PcWorkbench.Core.Network;
 using PcWorkbench.Core.Processes;
+using PcWorkbench.Core.Sentinel;
 using PcWorkbench.Core.SystemInfo;
 using PcWorkbench.Core.WinServices;
 using Wpf.Ui.Controls;
@@ -36,6 +37,7 @@ public partial class CommandBarViewModel : ObservableObject
         new("Registry cleaner", typeof(RegistryCleanerPage), SymbolRegular.Wrench24, ["registry"]),
         new("Disk usage", typeof(DiskUsagePage), SymbolRegular.DataPie24, ["space", "disk space", "storage", "big files", "folder sizes"]),
         new("Startup apps", typeof(StartupPage), SymbolRegular.Rocket24, ["startup", "boot", "sign-in apps"]),
+        new("Sentinel", typeof(SentinelPage), SymbolRegular.ShieldCheckmark24, ["changes", "what changed", "watcher", "new startup"]),
         new("Processes", typeof(ProcessesPage), SymbolRegular.TaskListLtr24, ["task manager", "running"]),
         new("Services", typeof(ServicesPage), SymbolRegular.Settings24, ["windows services"]),
         new("Installed apps", typeof(AppsPage), SymbolRegular.Apps24, ["programs", "uninstall", "software"]),
@@ -328,6 +330,7 @@ public partial class CommandBarViewModel : ObservableObject
             new("Internet", ["online", "connection", "am i online", "network status"], Internet),
             new("Wi-Fi", ["wifi", "wireless", "signal", "ssid"], WifiAnswer),
             new("Battery", ["charge", "power"], BatteryAnswer),
+            new("What changed", ["sentinel", "changes", "anything new", "new startup"], SentinelAnswer),
         ];
         foreach (var a in answers)
         {
@@ -439,6 +442,21 @@ public partial class CommandBarViewModel : ObservableObject
             ? Info($"Wi-Fi: {c.Ssid}  ·  {c.SignalPercent}%", string.Join(" · ", new[] { c.Band, c.Standard, c.Security }.Where(x => x is not null)),
                 SymbolRegular.Wifi124, typeof(NetworkPage))
             : Info($"Wi-Fi: {w.State}", w.Problem, SymbolRegular.WifiOff24, typeof(NetworkPage));
+    }
+
+    private IEnumerable<CommandItem> SentinelAnswer()
+    {
+        var engine = _services.GetRequiredService<SentinelEngine>();
+        var fresh = engine.Changes.Where(c => !c.Acknowledged).ToList();
+        string title = fresh.Count switch
+        {
+            0 => "Sentinel: nothing new",
+            1 => $"Sentinel: {fresh[0].Title.ToLowerInvariant()}: {fresh[0].Name}",
+            _ => $"Sentinel: {fresh.Count} new changes",
+        };
+        string? sub = fresh.Count > 1 ? string.Join(", ", fresh.Take(3).Select(c => c.Name)) + (fresh.Count > 3 ? "…" : "")
+            : engine.LastCheck is { } t ? $"Last checked {t:HH:mm}" : "Not checked yet";
+        yield return Info(title, sub, SymbolRegular.ShieldCheckmark24, typeof(SentinelPage));
     }
 
     private IEnumerable<CommandItem> BatteryAnswer()

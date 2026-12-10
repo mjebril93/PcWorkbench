@@ -117,6 +117,7 @@ public sealed class ContextMenuManager
 
     public void SetEnabled(ContextMenuEntry entry, bool enabled)
     {
+        Sentinel.OwnChanges.Record(Sentinel.WatchKind.ContextMenu, entry.Id);
         if (entry.Kind == MenuEntryKind.Command)
         {
             foreach (var p in entry.RegistryPaths)
