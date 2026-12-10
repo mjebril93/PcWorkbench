@@ -28,6 +28,9 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
 
     public bool IsLowLevelDriverInstalled { get; } = DetectPawnIo();
 
+    // Opening the driver needs admin rights, so both are required for real CPU/board readings.
+    private readonly bool _lowLevelAccess = DetectPawnIo() && SystemInfo.Elevation.IsElevated;
+
     public void Acquire()
     {
         lock (_gate)
@@ -70,7 +73,7 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
                 }
 
                 _computer.Accept(UpdateVisitor.Instance);
-                Latest = BuildSnapshot(_computer, IsLowLevelDriverInstalled);
+                Latest = BuildSnapshot(_computer, _lowLevelAccess);
                 Updated?.Invoke(this, Latest);
                 token.WaitHandle.WaitOne(Interval);
             }
@@ -101,7 +104,7 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
         return computer;
     }
 
-    private static HardwareSnapshot BuildSnapshot(Computer computer, bool driverInstalled)
+    private static HardwareSnapshot BuildSnapshot(Computer computer, bool lowLevelAccess)
     {
         var devices = new List<DeviceReading>();
         foreach (var hw in computer.Hardware)
@@ -109,8 +112,9 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
             var kind = MapDevice(hw.HardwareType);
             var sensors = new List<SensorReading>();
             Collect(hw, sensors);
-            // Without the driver, CPU clocks/power/voltages are placeholders (0 MHz, 0 W, fixed VID). Only load is real.
-            if (kind == DeviceKind.Cpu && !driverInstalled)
+            // Without the driver (or without admin rights to open it), CPU clocks/power/voltages are placeholders
+            // (0 MHz, 0 W, fixed VID). Only load is real.
+            if (kind == DeviceKind.Cpu && !lowLevelAccess)
                 sensors.RemoveAll(x => x.Kind != SensorKind.Load && !(x.Kind == SensorKind.Temperature && x.Value is not null));
             // Motherboard sensors live on sub-hardware (the Super I/O chip); keep them under the board.
             if (sensors.Count > 0)

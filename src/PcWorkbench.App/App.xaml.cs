@@ -7,6 +7,7 @@ using PcWorkbench.App.Services;
 using PcWorkbench.App.ViewModels;
 using PcWorkbench.App.Views;
 using PcWorkbench.App.Views.Pages;
+using PcWorkbench.Core.Cleaner;
 using PcWorkbench.Core.Hardware;
 using PcWorkbench.Core.SystemInfo;
 using Wpf.Ui.Abstractions;
@@ -31,6 +32,7 @@ public partial class App : Application
                 // Core services
                 services.AddSingleton<ISystemInfoService, SystemInfoService>();
                 services.AddSingleton<IHardwareMonitorService, HardwareMonitorService>();
+                services.AddSingleton<IJunkScanner>(_ => new JunkScanner());
 
                 // Shell
                 services.AddSingleton<MainWindowViewModel>();
@@ -41,6 +43,8 @@ public partial class App : Application
                 services.AddSingleton<DashboardPage>();
                 services.AddSingleton<MonitorViewModel>();
                 services.AddSingleton<MonitorPage>();
+                services.AddSingleton<CleanerViewModel>();
+                services.AddSingleton<CleanerPage>();
             })
             .Build();
 
