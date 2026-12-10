@@ -28,3 +28,18 @@ public sealed record HardwareSnapshot(DateTime Timestamp, IReadOnlyList<DeviceRe
 {
     public static HardwareSnapshot Empty { get; } = new(DateTime.MinValue, [], new HeadlineReadings(null, null, null, null));
 }
+
+public static class DriveTemperature
+{
+    /// <summary>
+    /// The drive's main temperature. NVMe drives also report extra sensors (e.g. the controller on Samsung 970s runs
+    /// 30-40 °C hotter); the composite value is what the drive itself uses for throttling and health, so prefer it.
+    /// </summary>
+    public static float? Main(DeviceReading drive)
+    {
+        var temps = drive.Sensors.Where(s => s.Kind == SensorKind.Temperature && s.Value is > 0).ToList();
+        return (temps.FirstOrDefault(s => s.Name.Contains("Composite", StringComparison.OrdinalIgnoreCase))
+                ?? temps.FirstOrDefault(s => s.Name.Equals("Temperature", StringComparison.OrdinalIgnoreCase))
+                ?? temps.FirstOrDefault())?.Value;
+    }
+}

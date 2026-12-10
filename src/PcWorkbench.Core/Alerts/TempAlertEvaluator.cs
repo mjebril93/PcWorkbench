@@ -84,8 +84,7 @@ public sealed class TempAlertEvaluator
         };
         foreach (var drive in snapshot.Devices.Where(d => d.Kind == DeviceKind.Storage))
         {
-            float? hottest = drive.Sensors.Where(s => s.Kind == SensorKind.Temperature && s.Value is > 0).Max(s => s.Value);
-            list.Add(new TempReading(TempSource.Drive, drive.Name, hottest));
+            list.Add(new TempReading(TempSource.Drive, drive.Name, DriveTemperature.Main(drive)));
         }
         return list;
     }

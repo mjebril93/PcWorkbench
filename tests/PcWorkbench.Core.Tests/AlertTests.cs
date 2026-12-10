@@ -97,7 +97,7 @@ public class TempAlertEvaluatorTests
 
         Assert.Equal(new TempReading(TempSource.Cpu, "Ryzen 5 5600", 50), r[0]);
         Assert.Equal(new TempReading(TempSource.Gpu, "GTX 1080", 55), r[1]);
-        Assert.Equal(new TempReading(TempSource.Drive, "Samsung 970", 47), r[2]);
+        Assert.Equal(new TempReading(TempSource.Drive, "Samsung 970", 41), r[2]);
     }
 }
 
@@ -161,5 +161,18 @@ public class RestorePointClassifyTests
         Assert.False(r.IsCovered);
         Assert.Equal(PcWorkbench.Core.Recovery.RestorePointStatus.ProtectionOff,
             PcWorkbench.Core.Recovery.RestorePointService.Classify(0, null, null, Now).Status);
+    }
+
+    [Fact]
+    public void Drive_alert_uses_composite_temperature_not_the_hot_controller_sensor()
+    {
+        static SensorReading T(string name, float v) => new(name, name, SensorKind.Temperature, v, v, v);
+        var samsung = new DeviceReading("nvme0", "Samsung SSD 970 EVO Plus 1TB", DeviceKind.Storage,
+            [T("Temperature 2", 84), T("Composite Temperature", 46)]);
+        Assert.Equal(46, DriveTemperature.Main(samsung));
+        var plain = new DeviceReading("sata0", "HDD", DeviceKind.Storage, [T("Temperature", 38)]);
+        Assert.Equal(38, DriveTemperature.Main(plain));
+        var older = new DeviceReading("nvme1", "Old", DeviceKind.Storage, [T("Temperature", 50), T("Temperature 2", 70)]);
+        Assert.Equal(50, DriveTemperature.Main(older));
     }
 }
