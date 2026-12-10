@@ -13,6 +13,7 @@ using PcWorkbench.Core.Hardware;
 using PcWorkbench.Core.Network;
 using PcWorkbench.Core.Processes;
 using PcWorkbench.Core.Sentinel;
+using PcWorkbench.Core.Timeline;
 using PcWorkbench.Core.SystemInfo;
 using PcWorkbench.Core.WinServices;
 using Wpf.Ui.Controls;
@@ -37,6 +38,7 @@ public partial class CommandBarViewModel : ObservableObject
         new("Registry cleaner", typeof(RegistryCleanerPage), SymbolRegular.Wrench24, ["registry"]),
         new("Disk usage", typeof(DiskUsagePage), SymbolRegular.DataPie24, ["space", "disk space", "storage", "big files", "folder sizes"]),
         new("Startup apps", typeof(StartupPage), SymbolRegular.Rocket24, ["startup", "boot", "sign-in apps"]),
+        new("Timeline", typeof(TimelinePage), SymbolRegular.History24, ["history", "what happened", "why was it slow", "busy moments"]),
         new("Sentinel", typeof(SentinelPage), SymbolRegular.ShieldCheckmark24, ["changes", "what changed", "watcher", "new startup"]),
         new("Processes", typeof(ProcessesPage), SymbolRegular.TaskListLtr24, ["task manager", "running"]),
         new("Services", typeof(ServicesPage), SymbolRegular.Settings24, ["windows services"]),
@@ -244,6 +246,7 @@ public partial class CommandBarViewModel : ObservableObject
         }
 
         list.AddRange(PathItems(text));
+        list.AddRange(TimelineItems(text));
         list.AddRange(AnswerItems(text));
         list.AddRange(ActionItems(text));
         list.AddRange(PageItems(text));
@@ -442,6 +445,40 @@ public partial class CommandBarViewModel : ObservableObject
             ? Info($"Wi-Fi: {c.Ssid}  ·  {c.SignalPercent}%", string.Join(" · ", new[] { c.Band, c.Standard, c.Security }.Where(x => x is not null)),
                 SymbolRegular.Wifi124, typeof(NetworkPage))
             : Info($"Wi-Fi: {w.State}", w.Problem, SymbolRegular.WifiOff24, typeof(NetworkPage));
+    }
+
+    /// <summary>"what happened at 3pm", "why was it slow at 15:20", "yesterday 9am": the busiest programs around then.</summary>
+    private IEnumerable<CommandItem> TimelineItems(string text)
+    {
+        if (TimelineAnalysis.ParseTime(text, DateTime.Now) is not { } t) yield break;
+        var day = _services.GetRequiredService<TimelineStore>().ReadDay(t.Date);
+        var around = TimelineAnalysis.Around(day, t, TimeSpan.FromMinutes(5));
+        string when = t.Date == DateTime.Today ? $"{t:HH:mm}" : t.Date == DateTime.Today.AddDays(-1) ? $"yesterday {t:HH:mm}" : $"{t:ddd d MMM HH:mm}";
+        string title, sub;
+        if (around.Count == 0)
+        {
+            title = $"Nothing recorded around {when}";
+            sub = "PcWorkbench wasn't running, or the PC was off or asleep. Enter opens the timeline.";
+        }
+        else
+        {
+            var culprits = TimelineAnalysis.Culprits(around, 3);
+            float? cpu = around.Max(s => s.CpuLoad), temp = around.Max(s => s.CpuTemp);
+            title = culprits.Count == 0
+                ? $"Around {when}: nothing was very busy"
+                : $"Around {when}: " + string.Join(", ", culprits.Select(c => $"{TimelineAnalysis.Friendly(c.Name)} {c.Cpu:0}%"));
+            sub = $"CPU up to {cpu:0}%" + (temp is { } tt ? $", {tt:0} °C" : "") + " · Enter opens the timeline at that minute";
+        }
+        yield return new CommandItem
+        {
+            Title = title, Subtitle = sub, Icon = SymbolRegular.History24, Kind = "Info", Score = 1500,
+            Run = () =>
+            {
+                Open(typeof(TimelinePage));
+                _services.GetRequiredService<TimelineViewModel>().Activate(t);
+                return Task.FromResult(CommandResult.Done);
+            },
+        };
     }
 
     private IEnumerable<CommandItem> SentinelAnswer()

@@ -32,5 +32,8 @@ public sealed class AppSettings
     /// <summary>Sentinel: show a notification when something new can run automatically.</summary>
     public bool SentinelNotify { get; set; } = true;
 
+    /// <summary>PC timeline: record temps, load and the busiest programs once a minute (kept 7 days).</summary>
+    public bool TimelineEnabled { get; set; } = true;
+
     public AppSettings Clone() => (AppSettings)MemberwiseClone();
 }

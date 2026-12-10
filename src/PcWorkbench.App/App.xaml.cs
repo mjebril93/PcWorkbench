@@ -15,6 +15,7 @@ using PcWorkbench.Core.Drives;
 using PcWorkbench.Core.Drivers;
 using PcWorkbench.Core.AppUpdates;
 using PcWorkbench.Core.Sentinel;
+using PcWorkbench.Core.Timeline;
 using PcWorkbench.Core.WinServices;
 using PcWorkbench.Core.Network;
 using PcWorkbench.Core.CommandBar;
@@ -92,6 +93,11 @@ public partial class App : Application
                     // Test copies keep their data next to their test settings, never in the real profile.
                     Environment.GetEnvironmentVariable("PCWORKBENCH_SETTINGS_DIR") is { Length: > 0 } dir ? System.IO.Path.Combine(dir, "sentinel") : null));
                 services.AddSingleton<SentinelWatcher>();
+                services.AddSingleton(_ => new TimelineStore(
+                    Environment.GetEnvironmentVariable("PCWORKBENCH_SETTINGS_DIR") is { Length: > 0 } tdir ? System.IO.Path.Combine(tdir, "timeline") : null));
+                services.AddSingleton<TimelineRecorder>();
+                services.AddSingleton<TimelineViewModel>();
+                services.AddSingleton<TimelinePage>();
                 services.AddSingleton<SentinelViewModel>();
                 services.AddSingleton<SentinelPage>();
                 services.AddSingleton<IServicesManager>(_ => new ServicesManager());
@@ -178,6 +184,8 @@ public partial class App : Application
         var sentinel = _host.Services.GetRequiredService<SentinelWatcher>();
         sentinel.ShowRequested += (_, _) => ShowMainWindow(typeof(SentinelPage));
         sentinel.Start();
+
+        _host.Services.GetRequiredService<TimelineRecorder>().Start();
 
         var window = _host.Services.GetRequiredService<MainWindow>();
         window.Closing += OnMainWindowClosing;
@@ -330,6 +338,7 @@ public partial class App : Application
             _host.Services.GetService<TrayService>()?.Dispose();
             _host.Services.GetService<HotkeyService>()?.Dispose();
             _host.Services.GetService<SentinelWatcher>()?.Dispose();
+            _host.Services.GetService<TimelineRecorder>()?.Dispose();
             await _host.StopAsync(TimeSpan.FromSeconds(2));
             _host.Dispose();
         }

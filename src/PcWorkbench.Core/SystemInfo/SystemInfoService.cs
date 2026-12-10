@@ -95,7 +95,7 @@ public sealed class SystemInfoService : ISystemInfoService
         return list;
     }
 
-    private static (long Total, long Available) ReadMemory()
+    public static (long Total, long Available) ReadMemory()
     {
         var status = new MemoryStatusEx { Length = (uint)Marshal.SizeOf<MemoryStatusEx>() };
         return GlobalMemoryStatusEx(ref status) ? ((long)status.TotalPhys, (long)status.AvailPhys) : (0, 0);
