@@ -1,0 +1,125 @@
+<Page x:Class="PcWorkbench.App.Views.Pages.AppUpdatesPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      ScrollViewer.CanContentScroll="False"
+      Title="App updates">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,8,0,16">
+            <Grid>
+                <StackPanel Margin="0,0,16,0">
+                    <TextBlock Style="{StaticResource PageTitle}" Text="App updates" />
+                    <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap"
+                               Text="Newer versions of your apps from winget, Windows' own package manager. Downloads are checked against winget's published hashes." />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,0,0">
+                    <ui:Button Content="Check again" Command="{Binding CheckCommand}" Margin="0,0,8,0">
+                        <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowSync24" /></ui:Button.Icon>
+                    </ui:Button>
+                    <ui:Button Content="Update selected" Appearance="Primary" Command="{Binding UpdateSelectedCommand}">
+                        <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowDownload24" /></ui:Button.Icon>
+                    </ui:Button>
+                </StackPanel>
+            </Grid>
+
+            <ui:InfoBar Margin="0,12,0,0" IsClosable="True" IsOpen="{Binding ShowMessage, Mode=TwoWay}"
+                        Severity="{Binding MessageSeverity}" Title="{Binding MessageTitle}" Message="{Binding MessageText}" />
+
+            <!-- Status line -->
+            <Grid Margin="0,14,0,8">
+                <TextBlock Style="{StaticResource TextPrimary}" FontSize="15" Text="{Binding Summary}" TextWrapping="Wrap" Margin="0,0,200,0" VerticalAlignment="Center" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <ui:Button Content="Select all" Appearance="Transparent" Command="{Binding SelectAllCommand}" CommandParameter="all" Padding="8,4" />
+                    <ui:Button Content="None" Appearance="Transparent" Command="{Binding SelectAllCommand}" CommandParameter="none" Padding="8,4" />
+                </StackPanel>
+            </Grid>
+            <StackPanel Margin="0,0,0,10" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisible}}">
+                <ProgressBar Height="4" IsIndeterminate="True" />
+                <Grid Margin="0,4,0,0">
+                    <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Text="{Binding BusyText}" VerticalAlignment="Center" />
+                    <ui:Button Content="Stop after this app" HorizontalAlignment="Right" Padding="8,3" FontSize="12" Command="{Binding CancelCommand}"
+                               Visibility="{Binding IsUpdating, Converter={StaticResource BoolToVisible}}" />
+                </Grid>
+            </StackPanel>
+
+            <!-- Updates -->
+            <ItemsControl ItemsSource="{Binding Updates}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Padding="12,8" Margin="0,0,0,4" CornerRadius="6" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="36" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <CheckBox IsChecked="{Binding IsSelected}" MinWidth="0" Margin="0,0,8,0" VerticalAlignment="Center"
+                                          IsEnabled="{Binding IsDone, Converter={StaticResource Not}}" />
+                                <Grid Grid.Column="1" Width="24" Height="24" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                    <ui:SymbolIcon Symbol="Apps24" FontSize="20" Foreground="{DynamicResource TextFillColorTertiaryBrush}">
+                                        <ui:SymbolIcon.Style>
+                                            <Style TargetType="ui:SymbolIcon">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </ui:SymbolIcon.Style>
+                                    </ui:SymbolIcon>
+                                    <Image Source="{Binding Icon}" Width="24" Height="24" />
+                                </Grid>
+                                <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource TextPrimary}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" TextTrimming="CharacterEllipsis">
+                                        <Run Text="{Binding Versions, Mode=OneWay}" /><Run Text="   ·   " /><Run Text="{Binding Id, Mode=OneWay}" />
+                                    </TextBlock>
+                                </StackPanel>
+                                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0">
+                                    <ui:ProgressRing Width="14" Height="14" IsIndeterminate="True" Margin="0,0,6,0"
+                                                     Visibility="{Binding IsWorking, Converter={StaticResource BoolToVisible}}" />
+                                    <ui:SymbolIcon Symbol="CheckmarkCircle24" FontSize="16" Foreground="#FF6CCB5F" Margin="0,0,6,0"
+                                                   Visibility="{Binding IsDone, Converter={StaticResource BoolToVisible}}" />
+                                    <ui:SymbolIcon Symbol="ErrorCircle24" FontSize="16" Foreground="#FFFF99A4" Margin="0,0,6,0"
+                                                   Visibility="{Binding IsFailed, Converter={StaticResource BoolToVisible}}" />
+                                    <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Text="{Binding Status}" MaxWidth="300"
+                                               TextWrapping="Wrap" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <ui:Button Grid.Column="4" Content="Ignore" Appearance="Transparent" Padding="8,4" VerticalAlignment="Center"
+                                           ToolTip="Hide this app's updates. You can undo it below."
+                                           Command="{Binding DataContext.IgnoreCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                           CommandParameter="{Binding}" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Ignored -->
+            <StackPanel Margin="0,16,0,0" Visibility="{Binding HasIgnored, Converter={StaticResource BoolToVisible}}">
+                <TextBlock Style="{StaticResource TextPrimary}" FontSize="16" FontWeight="SemiBold" Text="Ignored" />
+                <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" Margin="0,0,0,8" Text="These apps' updates are hidden from the list and the command bar." />
+                <ItemsControl ItemsSource="{Binding Ignored}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Padding="12,6" Margin="0,0,0,4" CornerRadius="6" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" Opacity="0.75">
+                                <Grid>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Style="{StaticResource TextPrimary}" Text="{Binding Name}" />
+                                        <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Text="{Binding Versions}" />
+                                    </StackPanel>
+                                    <ui:Button Content="Stop ignoring" Appearance="Transparent" Padding="8,4" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                               Command="{Binding DataContext.UnignoreCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                               CommandParameter="{Binding}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

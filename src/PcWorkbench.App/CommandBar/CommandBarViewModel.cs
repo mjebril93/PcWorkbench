@@ -44,6 +44,7 @@ public partial class CommandBarViewModel : ObservableObject
         new("Drive health", typeof(DriveHealthPage), SymbolRegular.Storage24, ["smart", "ssd", "disk health"]),
         new("Network", typeof(NetworkPage), SymbolRegular.Wifi124, ["wifi", "internet", "adapters"]),
         new("Drivers", typeof(DriversPage), SymbolRegular.DeveloperBoard24, ["driver updates"]),
+        new("App updates", typeof(AppUpdatesPage), SymbolRegular.ArrowCircleUp24, ["update apps", "winget", "outdated apps"]),
         new("Battery", typeof(BatteryPage), SymbolRegular.Battery1024, ["charge"]),
         new("Settings", typeof(SettingsPage), SymbolRegular.Settings24, ["preferences", "options", "hotkey", "alerts"]),
     ];
@@ -466,6 +467,11 @@ public partial class CommandBarViewModel : ObservableObject
                 () => OpenAndRun<CleanerViewModel>(typeof(CleanerPage), vm => vm.ScanCommand)),
             new("Scan the registry", ["registry scan"], SymbolRegular.Wrench24, null,
                 () => OpenAndRun<RegistryCleanerViewModel>(typeof(RegistryCleanerPage), vm => vm.ScanCommand)),
+            new("Check for app updates", ["update apps", "update all", "app updates", "outdated", "upgrade"], SymbolRegular.ArrowCircleUp24, null,
+                () => OpenAndRun<AppUpdatesViewModel>(typeof(AppUpdatesPage), vm => vm.CheckCommand),
+                () => _services.GetRequiredService<AppUpdatesViewModel>().AvailableCount is var n and >= 0
+                    ? (n == 0 ? "Everything was up to date at the last check" : $"{n} app{(n == 1 ? "" : "s")} had updates at the last check")
+                    : "Asks winget which apps have newer versions"),
             new("Check for driver updates", ["driver updates", "update drivers"], SymbolRegular.ArrowSync24, null,
                 () => OpenAndRun<DriversViewModel>(typeof(DriversPage), vm => vm.CheckCommand)),
             new("Test latency", ["ping", "latency", "lag"], SymbolRegular.Timer24, null,

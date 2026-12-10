@@ -23,5 +23,8 @@ public sealed class AppSettings
     /// <summary>Global shortcut for the command bar, e.g. "Alt+Shift+Space"; "Off" disables it. (Ctrl+Alt+Space clashes with Claude's quick entry.)</summary>
     public string CommandBarHotkey { get; set; } = "Alt+Shift+Space";
 
+    /// <summary>winget package ids the user chose to ignore on the App updates page.</summary>
+    public string[] IgnoredAppUpdates { get; set; } = [];
+
     public AppSettings Clone() => (AppSettings)MemberwiseClone();
 }
