@@ -1,0 +1,72 @@
+<Page x:Class="PcWorkbench.App.Views.Pages.ContextMenuPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      ScrollViewer.CanContentScroll="False"
+      Title="Right-click menu">
+    <Grid Margin="0,8,0,0">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Style="{StaticResource PageTitle}" Text="Right-click menu" />
+                <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" Margin="0,4,0,0" Text="{Binding Summary}" />
+                <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap"
+                           Text="Switching an entry off only hides it; nothing is deleted. On Windows 11 these appear under &quot;Show more options&quot;. Entries from Store apps aren't listed." />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="16,4,0,0">
+                <CheckBox Content="Show Windows entries" IsChecked="{Binding ShowWindowsEntries}" Margin="0,0,12,0" VerticalAlignment="Center" />
+                <ui:TextBox Width="200" PlaceholderText="Search" Margin="0,0,8,0" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}">
+                    <ui:TextBox.Icon><ui:SymbolIcon Symbol="Search24" /></ui:TextBox.Icon>
+                </ui:TextBox>
+                <ui:Button Content="Refresh" Command="{Binding RefreshCommand}">
+                    <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowSync24" /></ui:Button.Icon>
+                </ui:Button>
+            </StackPanel>
+        </Grid>
+
+        <StackPanel Grid.Row="1">
+            <ProgressBar Height="4" IsIndeterminate="True" Margin="0,0,0,12" Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisible}}" />
+            <ui:InfoBar Margin="0,0,0,12" IsClosable="True" Severity="Informational" IsOpen="{Binding ShowAdminNote, Mode=OneTime}"
+                        Title="Most entries need administrator rights"
+                        Message="Entries installed for all users and all shell extensions can only be switched after you restart as administrator." />
+            <ui:InfoBar Margin="0,0,0,12" IsClosable="True" IsOpen="{Binding ShowMessage, Mode=TwoWay}"
+                        Severity="{Binding MessageSeverity}" Title="{Binding MessageTitle}" Message="{Binding MessageText}" />
+        </StackPanel>
+
+        <ui:ListView Grid.Row="2" ItemsSource="{Binding View}" VirtualizingPanel.ScrollUnit="Pixel" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ui:ListView.ItemTemplate>
+                <DataTemplate>
+                    <Grid Margin="0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid Width="24" Height="24" Margin="0,0,14,0" VerticalAlignment="Center">
+                            <ui:SymbolIcon Symbol="CursorClick24" FontSize="20" Visibility="{Binding Icon, Converter={StaticResource NullToCollapsed}, ConverterParameter=invert}" />
+                            <Image Source="{Binding Icon}" Width="24" Height="24" RenderOptions.BitmapScalingMode="HighQuality" />
+                        </Grid>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Style="{StaticResource TextPrimary}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Text="{Binding Details}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock FontSize="12" Foreground="{DynamicResource SystemFillColorCautionBrush}" Text="{Binding Warning}" TextTrimming="CharacterEllipsis"
+                                       Visibility="{Binding Warning, Converter={StaticResource NullToCollapsed}}" />
+                        </StackPanel>
+                        <ui:ToggleSwitch Grid.Column="2" VerticalAlignment="Center" Margin="12,0,4,0"
+                                         IsChecked="{Binding Enabled}" IsEnabled="{Binding CanChange}"
+                                         ToolTip="{Binding Tooltip}" ToolTipService.ShowOnDisabled="True" />
+                    </Grid>
+                </DataTemplate>
+            </ui:ListView.ItemTemplate>
+        </ui:ListView>
+    </Grid>
+</Page>

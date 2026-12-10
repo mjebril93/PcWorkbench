@@ -77,6 +77,7 @@ public partial class App : Application
                 services.AddSingleton<IProcessService, ProcessService>();
                 services.AddSingleton<IRestorePointService, RestorePointService>();
                 services.AddSingleton(_ => new ExplorerMenu());
+                services.AddSingleton(_ => new ContextMenuManager());
                 services.AddSingleton<ISettingsStore>(_ => new SettingsStore());
                 services.AddSingleton<IAutoStart>(_ => new AutoStart());
 
@@ -109,6 +110,8 @@ public partial class App : Application
                 services.AddSingleton<ProcessesPage>();
                 services.AddSingleton<UnlockerViewModel>();
                 services.AddSingleton<UnlockerPage>();
+                services.AddSingleton<ContextMenuViewModel>();
+                services.AddSingleton<ContextMenuPage>();
                 services.AddSingleton<SettingsViewModel>();
                 services.AddSingleton<SettingsPage>();
             })

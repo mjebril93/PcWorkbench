@@ -69,7 +69,7 @@ public sealed class ExplorerMenuTests : IDisposable
     private const string Root = @"Software\PcWorkbenchTests\Classes";
     private readonly ExplorerMenu _menu = new(Root);
 
-    public void Dispose() => Registry.CurrentUser.DeleteSubKeyTree(@"Software\PcWorkbenchTests", false);
+    public void Dispose() => Registry.CurrentUser.DeleteSubKeyTree(Root, false);
 
     [Fact]
     public void Installs_and_removes_entries()

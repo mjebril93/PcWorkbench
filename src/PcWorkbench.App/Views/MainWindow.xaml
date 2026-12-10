@@ -74,6 +74,11 @@
                         <ui:SymbolIcon Symbol="LockOpen24" />
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
+                <ui:NavigationViewItem Content="Right-click menu" TargetPageType="{x:Type pages:ContextMenuPage}">
+                    <ui:NavigationViewItem.Icon>
+                        <ui:SymbolIcon Symbol="CursorClick24" />
+                    </ui:NavigationViewItem.Icon>
+                </ui:NavigationViewItem>
                 <ui:NavigationViewItem Content="Installed apps" TargetPageType="{x:Type pages:AppsPage}">
                     <ui:NavigationViewItem.Icon>
                         <ui:SymbolIcon Symbol="Apps24" />
