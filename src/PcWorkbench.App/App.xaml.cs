@@ -15,6 +15,8 @@ using PcWorkbench.Core.Drives;
 using PcWorkbench.Core.Drivers;
 using PcWorkbench.Core.WinServices;
 using PcWorkbench.Core.Network;
+using PcWorkbench.Core.CommandBar;
+using PcWorkbench.App.CommandBar;
 using PcWorkbench.Core.Hardware;
 using PcWorkbench.Core.Processes;
 using PcWorkbench.Core.Recovery;
@@ -84,6 +86,10 @@ public partial class App : Application
                 services.AddSingleton<IDriverService, DriverService>();
                 services.AddSingleton<IServicesManager>(_ => new ServicesManager());
                 services.AddSingleton<INetworkService, NetworkService>();
+                services.AddSingleton<IAppIndex, AppIndex>();
+                services.AddSingleton<HotkeyService>();
+                services.AddSingleton<CommandBarViewModel>();
+                services.AddSingleton<CommandBarWindow>();
                 services.AddSingleton<IWifiService, WifiService>();
                 services.AddSingleton(_ => new ExplorerMenu());
                 services.AddSingleton(_ => new ContextMenuManager());
@@ -141,6 +147,17 @@ public partial class App : Application
         tray.OpenMonitorRequested += (_, _) => ShowMainWindow(typeof(MonitorPage));
         tray.OpenSettingsRequested += (_, _) => ShowMainWindow(typeof(SettingsPage));
         tray.ExitRequested += (_, _) => ExitApp();
+        tray.CommandBarRequested += (_, _) => ShowCommandBar(null);
+
+        // Command bar: global shortcut from settings; re-registered when the setting changes.
+        var settingsStore = _host.Services.GetRequiredService<ISettingsStore>();
+        ApplyCommandBarHotkey(settingsStore.Current.CommandBarHotkey);
+        settingsStore.Changed += (_, s) =>
+        {
+            if (s.CommandBarHotkey != (CommandBarHotkeyActive ?? "Off")) Dispatcher.Invoke(() => ApplyCommandBarHotkey(s.CommandBarHotkey));
+        };
+        _host.Services.GetRequiredService<HotkeyService>().Pressed += (_, _) => _host.Services.GetRequiredService<CommandBarWindow>().Toggle();
+        _host.Services.GetRequiredService<IAppIndex>().RefreshInBackground();
 
         var alerts = _host.Services.GetRequiredService<AlertService>();
         alerts.ShowMonitorRequested += (_, _) => ShowMainWindow(typeof(MonitorPage));
@@ -163,11 +180,35 @@ public partial class App : Application
         return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
     }
 
-    /// <summary>Acts on --unlock PATH, --disk PATH or --page NAME, from our own command line or from a later launch.</summary>
+    /// <summary>Why the command bar shortcut couldn't be registered, or null.</summary>
+    public string? CommandBarHotkeyProblem { get; private set; }
+    public string? CommandBarHotkeyActive => _host?.Services.GetRequiredService<HotkeyService>().Active;
+    public event EventHandler? CommandBarHotkeyChanged;
+
+    private void ApplyCommandBarHotkey(string spec)
+    {
+        if (_host is null) return;
+        CommandBarHotkeyProblem = _host.Services.GetRequiredService<HotkeyService>().Register(spec);
+        _host.Services.GetRequiredService<TrayService>().SetCommandBarHotkey(CommandBarHotkeyActive);
+        CommandBarHotkeyChanged?.Invoke(this, EventArgs.Empty);
+        _host.Services.GetRequiredService<SettingsViewModel>().RefreshCommandBarNote();
+    }
+
+    public void ShowCommandBar(string? query)
+    {
+        if (_host is null || _exiting) return;
+        _host.Services.GetRequiredService<CommandBarWindow>().ShowBar(query);
+    }
+
+    /// <summary>Acts on --unlock PATH, --disk PATH, --command TEXT or --page NAME, from our own command line or from a later launch.</summary>
     private async void HandleCommand(string[] args, bool fromAnotherLaunch)
     {
         if (_host is null) return;
-        if (ArgValue(args, "--unlock") is { } unlock)
+        if (ArgValue(args, "--command") is { } command || args.Contains("--command", StringComparer.OrdinalIgnoreCase))
+        {
+            ShowCommandBar(ArgValue(args, "--command"));
+        }
+        else if (ArgValue(args, "--unlock") is { } unlock)
         {
             ShowMainWindow(typeof(UnlockerPage));
             await _host.Services.GetRequiredService<UnlockerViewModel>().CheckPathAsync(unlock);
@@ -271,6 +312,7 @@ public partial class App : Application
         {
             _host.Services.GetService<AlertService>()?.Dispose();
             _host.Services.GetService<TrayService>()?.Dispose();
+            _host.Services.GetService<HotkeyService>()?.Dispose();
             await _host.StopAsync(TimeSpan.FromSeconds(2));
             _host.Dispose();
         }

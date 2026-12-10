@@ -102,6 +102,22 @@
                 </StackPanel>
             </ui:Card>
 
+            <!-- Command bar -->
+            <ui:Card Padding="20,16" Margin="0,0,0,10">
+                <Grid>
+                    <StackPanel Margin="0,0,280,0">
+                        <TextBlock Style="{StaticResource TextPrimary}" FontSize="16" FontWeight="SemiBold" Text="Command bar" />
+                        <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" TextWrapping="Wrap" Text="{Binding CommandBarNote}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <ComboBox Width="170" Margin="0,0,8,0" ItemsSource="{Binding HotkeyChoices}" SelectedItem="{Binding CommandBarHotkey}" ToolTip="Shortcut" />
+                        <ui:Button Content="Try it" Command="{Binding OpenCommandBarCommand}">
+                            <ui:Button.Icon><ui:SymbolIcon Symbol="Sparkle24" /></ui:Button.Icon>
+                        </ui:Button>
+                    </StackPanel>
+                </Grid>
+            </ui:Card>
+
             <!-- Explorer -->
             <ui:Card Padding="20,16" Margin="0,0,0,10">
                 <Grid>

@@ -18,14 +18,22 @@ public sealed class TrayService : IDisposable
     public event EventHandler? OpenRequested;
     public event EventHandler? OpenMonitorRequested;
     public event EventHandler? OpenSettingsRequested;
+    public event EventHandler? CommandBarRequested;
     public event EventHandler? ExitRequested;
     public event EventHandler<bool>? PauseToggled;
+
+    private readonly Forms.ToolStripMenuItem _commandBarItem;
+
+    /// <summary>Shows the current shortcut next to the menu entry.</summary>
+    public void SetCommandBarHotkey(string? hotkey) => _commandBarItem.ShortcutKeyDisplayString = hotkey ?? "";
 
     public TrayService()
     {
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add("Open PcWorkbench", null, (_, _) => OpenRequested?.Invoke(this, EventArgs.Empty)).Font =
             new Font(menu.Font, System.Drawing.FontStyle.Bold);
+        _commandBarItem = new Forms.ToolStripMenuItem("Command bar", null, (_, _) => CommandBarRequested?.Invoke(this, EventArgs.Empty));
+        menu.Items.Add(_commandBarItem);
         menu.Items.Add("Hardware monitor", null, (_, _) => OpenMonitorRequested?.Invoke(this, EventArgs.Empty));
         menu.Items.Add("Alert settings", null, (_, _) => OpenSettingsRequested?.Invoke(this, EventArgs.Empty));
         menu.Items.Add(new Forms.ToolStripSeparator());

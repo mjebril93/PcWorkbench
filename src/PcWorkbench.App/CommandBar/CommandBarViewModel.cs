@@ -1,0 +1,728 @@
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.IO;
+using System.Windows;
+using CommunityToolkit.Mvvm.ComponentModel;
+using Microsoft.Extensions.DependencyInjection;
+using PcWorkbench.App.ViewModels;
+using PcWorkbench.App.Views.Pages;
+using PcWorkbench.Core.Battery;
+using PcWorkbench.Core.CommandBar;
+using PcWorkbench.Core.Common;
+using PcWorkbench.Core.Hardware;
+using PcWorkbench.Core.Network;
+using PcWorkbench.Core.Processes;
+using PcWorkbench.Core.SystemInfo;
+using PcWorkbench.Core.WinServices;
+using Wpf.Ui.Controls;
+
+namespace PcWorkbench.App.CommandBar;
+
+/// <summary>
+/// The command bar's brain: turns what you type into a ranked list of pages, answers, actions and apps.
+/// Everything that changes the system asks for a second Enter.
+/// </summary>
+public partial class CommandBarViewModel : ObservableObject
+{
+    private const int MaxResults = 8;
+
+    private sealed record PageEntry(string Name, Type Page, SymbolRegular Icon, string[] Aliases);
+
+    private static readonly PageEntry[] Pages =
+    [
+        new("Dashboard", typeof(DashboardPage), SymbolRegular.Home24, ["home", "overview", "system info"]),
+        new("Hardware monitor", typeof(MonitorPage), SymbolRegular.Temperature24, ["temps", "temperature", "sensors", "fans"]),
+        new("Junk cleaner", typeof(CleanerPage), SymbolRegular.Broom24, ["clean", "junk", "temp files", "cache"]),
+        new("Registry cleaner", typeof(RegistryCleanerPage), SymbolRegular.Wrench24, ["registry"]),
+        new("Disk usage", typeof(DiskUsagePage), SymbolRegular.DataPie24, ["space", "disk space", "storage", "big files", "folder sizes"]),
+        new("Startup apps", typeof(StartupPage), SymbolRegular.Rocket24, ["startup", "boot", "sign-in apps"]),
+        new("Processes", typeof(ProcessesPage), SymbolRegular.TaskListLtr24, ["task manager", "running"]),
+        new("Services", typeof(ServicesPage), SymbolRegular.Settings24, ["windows services"]),
+        new("Installed apps", typeof(AppsPage), SymbolRegular.Apps24, ["programs", "uninstall", "software"]),
+        new("Right-click menu", typeof(ContextMenuPage), SymbolRegular.CursorClick24, ["context menu", "explorer menu"]),
+        new("File unlocker", typeof(UnlockerPage), SymbolRegular.LockOpen24, ["locked file", "in use", "can't delete"]),
+        new("Drive health", typeof(DriveHealthPage), SymbolRegular.Storage24, ["smart", "ssd", "disk health"]),
+        new("Network", typeof(NetworkPage), SymbolRegular.Wifi124, ["wifi", "internet", "adapters"]),
+        new("Drivers", typeof(DriversPage), SymbolRegular.DeveloperBoard24, ["driver updates"]),
+        new("Battery", typeof(BatteryPage), SymbolRegular.Battery1024, ["charge"]),
+        new("Settings", typeof(SettingsPage), SymbolRegular.Settings24, ["preferences", "options", "hotkey", "alerts"]),
+    ];
+
+    private readonly IServiceProvider _services;
+    private readonly IHardwareMonitorService _monitor;
+    private readonly IProcessService _processes;
+    private readonly IAppIndex _apps;
+    private readonly CpuUsageTracker _cpu = new();
+    private readonly Dictionary<string, string?> _descriptions = new(StringComparer.OrdinalIgnoreCase);
+    private Dictionary<(int, long), double> _cpuNow = [];
+    private IReadOnlyList<ProcessSample> _samples = [];
+    private SystemSnapshot? _system;
+    private IReadOnlyList<NetAdapter> _adapters = [];
+    private bool? _internet;
+    private WifiStatus? _wifi;
+    private IReadOnlyList<BatteryInfo> _batteries = [];
+    private IReadOnlyList<ServiceInfo>? _serviceList;
+
+    public CommandBarViewModel(IServiceProvider services)
+    {
+        _services = services;
+        _monitor = services.GetRequiredService<IHardwareMonitorService>();
+        _processes = services.GetRequiredService<IProcessService>();
+        _apps = services.GetRequiredService<IAppIndex>();
+    }
+
+    public ObservableCollection<CommandItem> Results { get; } = [];
+
+    [ObservableProperty] private string _query = "";
+    [ObservableProperty] private CommandItem? _selected;
+    [ObservableProperty] private string? _status;
+    [ObservableProperty] private bool _isWorking;
+
+    public event EventHandler? CloseRequested;
+
+    partial void OnQueryChanged(string value)
+    {
+        Status = null;
+        Rebuild();
+    }
+
+    // ---------------------------------------------------------------- lifecycle
+
+    /// <summary>Called each time the bar opens: refresh the facts that answers are built from, in the background.</summary>
+    public void Opened()
+    {
+        _monitor.Acquire();
+        _apps.RefreshInBackground();
+        SampleProcesses();
+        _ = Task.Run(() =>
+        {
+            var system = Safe(() => _services.GetRequiredService<ISystemInfoService>().GetSnapshot());
+            var net = _services.GetRequiredService<INetworkService>();
+            var adapters = Safe(net.GetAdapters) ?? [];
+            var internet = Safe(() => net.IsConnectedToInternet());
+            var wifi = Safe(() => _services.GetRequiredService<IWifiService>().GetStatus(scan: false));
+            var batteries = Safe(() => _services.GetRequiredService<IBatteryService>().GetBatteries()) ?? [];
+            Application.Current.Dispatcher.Invoke(() =>
+            {
+                _system = system;
+                _adapters = adapters;
+                _internet = internet;
+                _wifi = wifi;
+                _batteries = batteries;
+                SampleProcesses(); // second sample, so CPU % is meaningful
+                Rebuild(keepSelection: true);
+            });
+        });
+        Rebuild();
+    }
+
+    public void Closed()
+    {
+        _monitor.Release();
+        _serviceList = null;
+        Query = "";
+        Status = null;
+    }
+
+    /// <summary>Called about once a second while open: keeps answers (temps, CPU…) live.</summary>
+    public void Tick()
+    {
+        SampleProcesses();
+        if (Results.Any(r => r.Kind is "Info" or "CPU" or "RAM")) Rebuild(keepSelection: true);
+    }
+
+    private static T? Safe<T>(Func<T> f)
+    {
+        try { return f(); }
+        catch (Exception) { return default; }
+    }
+
+    private void SampleProcesses()
+    {
+        _samples = _processes.Sample();
+        _cpuNow = _cpu.Update(_samples, DateTime.UtcNow.Ticks, Environment.ProcessorCount);
+    }
+
+    // ---------------------------------------------------------------- running
+
+    public async Task RunSelectedAsync()
+    {
+        var item = Selected ?? Results.FirstOrDefault();
+        if (item is null || IsWorking) return;
+        if (item.ConfirmText is not null && !item.Armed)
+        {
+            foreach (var r in Results) r.Armed = false;
+            item.Armed = true;
+            Status = "Press Enter again to confirm, or Esc to cancel.";
+            return;
+        }
+        IsWorking = true;
+        try
+        {
+            var result = await item.Run();
+            Status = result.Message;
+            if (result.Close) CloseRequested?.Invoke(this, EventArgs.Empty);
+            else Rebuild(keepSelection: true);
+        }
+        catch (Exception e)
+        {
+            Status = "Couldn't do that: " + e.Message;
+        }
+        finally
+        {
+            IsWorking = false;
+        }
+    }
+
+    public void Move(int delta)
+    {
+        if (Results.Count == 0) return;
+        foreach (var r in Results) r.Armed = false;
+        int i = Selected is null ? -1 : Results.IndexOf(Selected);
+        Selected = Results[((i + delta) % Results.Count + Results.Count) % Results.Count];
+    }
+
+    // ---------------------------------------------------------------- building results
+
+    private void Rebuild(bool keepSelection = false)
+    {
+        string? selectedTitle = keepSelection ? Selected?.Title : null;
+        bool wasArmed = keepSelection && Selected?.Armed == true;
+        var items = Build(Query.Trim());
+        Results.Clear();
+        foreach (var i in items.OrderByDescending(i => i.Score).Take(MaxResults)) Results.Add(i);
+        Selected = Results.FirstOrDefault(r => r.Title == selectedTitle) ?? Results.FirstOrDefault();
+        if (wasArmed && Selected is not null && Selected.Title == selectedTitle) Selected.Armed = true;
+    }
+
+    private List<CommandItem> Build(string text)
+    {
+        var list = new List<CommandItem>();
+        if (text.Length == 0)
+        {
+            list.AddRange(Suggestions());
+            return list;
+        }
+
+        if (Calculator.LooksLikeMath(text) && Calculator.Evaluate(text) is { } value)
+        {
+            string shown = Calculator.Format(value);
+            list.Add(new CommandItem
+            {
+                Title = "= " + shown, Subtitle = "Enter copies the result", Icon = SymbolRegular.Calculator24, Kind = "Calc", Score = 2000,
+                Run = () => { Clipboard.SetText(shown.Replace(",", "")); return Task.FromResult(CommandResult.Say($"Copied {shown}")); },
+            });
+            return list;
+        }
+
+        var q = CommandQuery.Parse(text);
+        switch (q.Verb)
+        {
+            case Verb.Kill:
+                list.AddRange(KillItems(q.Argument));
+                return list;
+            case Verb.Unlock:
+                list.AddRange(PathItems(q.Argument, onlyUnlock: true));
+                return list;
+            case Verb.Disk:
+                list.AddRange(PathItems(q.Argument, onlyDisk: true));
+                return list;
+            case Verb.StartService or Verb.StopService or Verb.RestartService:
+                list.AddRange(ServiceItems(q.Verb, q.Argument));
+                if (q.Verb is Verb.StartService) list.AddRange(AppItems(q.Argument)); // "start steam" means the app
+                return list;
+            case Verb.Uninstall:
+                list.Add(UninstallItem(q.Argument));
+                return list;
+            case Verb.Open:
+                list.AddRange(PageItems(q.Argument));
+                list.AddRange(AppItems(q.Argument));
+                return list;
+        }
+
+        list.AddRange(PathItems(text));
+        list.AddRange(AnswerItems(text));
+        list.AddRange(ActionItems(text));
+        list.AddRange(PageItems(text));
+        list.AddRange(AppItems(text));
+        list.AddRange(HogItems(text));
+        return list;
+    }
+
+    private IEnumerable<CommandItem> Suggestions()
+    {
+        int s = 100;
+        foreach (var i in AnswerItems("temps").Take(1)) { i.Score = s--; yield return i; }
+        foreach (var i in AnswerItems("memory").Take(1)) { i.Score = s--; yield return i; }
+        string[] examples =
+        [
+            "what's using cpu  ·  memory hogs",
+            "kill chrome  ·  stop service spooler  ·  open steam",
+            "flush dns  ·  empty recycle bin  ·  lock",
+            "12*37  ·  my ip  ·  disk space  ·  D:\\file.zip",
+        ];
+        foreach (var e in examples)
+        {
+            string example = e;
+            yield return new CommandItem
+            {
+                Title = example, Subtitle = "Try typing", Icon = SymbolRegular.Lightbulb24, Score = s--,
+                Run = () =>
+                {
+                    Query = example.Split("  ·  ")[0];
+                    return Task.FromResult(new CommandResult(null, false));
+                },
+            };
+        }
+    }
+
+    // ---- pages
+
+    private IEnumerable<CommandItem> PageItems(string text)
+    {
+        foreach (var p in Pages)
+        {
+            if (p.Page == typeof(BatteryPage) && _system?.HasBattery == false) continue;
+            int score = Fuzzy.Best(text, p.Name, p.Aliases);
+            if (score <= 0) continue;
+            yield return new CommandItem
+            {
+                Title = p.Name, Subtitle = "Open in PcWorkbench", Icon = p.Icon, Kind = "Page", Score = score - 20,
+                Run = () => { Open(p.Page); return Task.FromResult(CommandResult.Done); },
+            };
+        }
+    }
+
+    private static void Open(Type page) => ((App)Application.Current).ShowMainWindow(page);
+
+    // ---- apps
+
+    private IEnumerable<CommandItem> AppItems(string text) =>
+        _apps.Apps
+            .Select(a => (App: a, Score: Fuzzy.Score(text, a.Name)))
+            .Where(x => x.Score >= 300)
+            .OrderByDescending(x => x.Score)
+            .Take(5)
+            .Select(x => new CommandItem
+            {
+                Title = x.App.Name, Subtitle = "Launch", Icon = SymbolRegular.Open24, Kind = "App", Score = x.Score - 30,
+                Run = () => { _apps.Launch(x.App); return Task.FromResult(CommandResult.Done); },
+            });
+
+    // ---- answers
+
+    private sealed record Answer(string Name, string[] Aliases, Func<IEnumerable<CommandItem>> Make);
+
+    private IEnumerable<CommandItem> AnswerItems(string text)
+    {
+        Answer[] answers =
+        [
+            new("Temperatures", ["temps", "temp", "heat", "hot", "cpu temp", "gpu temp"], Temps),
+            new("CPU", ["cpu load", "processor"], Cpu),
+            new("GPU", ["gpu load", "graphics"], Gpu),
+            new("Memory", ["ram", "memory usage"], Memory),
+            new("Disk space", ["space", "free space", "drives", "storage", "disk"], Disks),
+            new("Uptime", ["how long on", "boot time", "since restart"], Uptime),
+            new("IP address", ["ip", "my ip", "local ip"], Ip),
+            new("Internet", ["online", "connection", "am i online", "network status"], Internet),
+            new("Wi-Fi", ["wifi", "wireless", "signal", "ssid"], WifiAnswer),
+            new("Battery", ["charge", "power"], BatteryAnswer),
+        ];
+        foreach (var a in answers)
+        {
+            int score = Fuzzy.Best(text, a.Name, a.Aliases);
+            if (score <= 0) continue;
+            int i = 0;
+            foreach (var item in a.Make())
+            {
+                item.Score = score + 10 - i++;   // answers rank just above the page of the same name
+                yield return item;
+            }
+        }
+    }
+
+    private static CommandItem Info(string title, string? subtitle, SymbolRegular icon, Type? page, string? copy = null) => new()
+    {
+        Title = title, Subtitle = subtitle, Icon = icon, Kind = "Info",
+        Run = () =>
+        {
+            if (copy is not null)
+            {
+                Clipboard.SetText(copy);
+                return Task.FromResult(CommandResult.Say($"Copied {copy}"));
+            }
+            if (page is null) return Task.FromResult(new CommandResult(null, false));
+            Open(page);
+            return Task.FromResult(CommandResult.Done);
+        },
+    };
+
+    private static string Deg(float? v) => v is { } t ? $"{t:0} °C" : "n/a";
+    private static string Pct(float? v) => v is { } t ? $"{t:0}%" : "n/a";
+
+    private IEnumerable<CommandItem> Temps()
+    {
+        if (_monitor.Latest.Timestamp == DateTime.MinValue)
+        {
+            yield return Info("Reading sensors…", "The first reading takes a few seconds", SymbolRegular.Temperature24, typeof(MonitorPage));
+            yield break;
+        }
+        var h = _monitor.Latest.Headline;
+        string note = h.CpuTemp is null && !Elevation.IsElevated ? "  ·  CPU temperature needs administrator rights" : "";
+        yield return Info($"CPU {Deg(h.CpuTemp)}  ·  GPU {Deg(h.GpuTemp)}", $"Load: CPU {Pct(h.CpuLoad)}, GPU {Pct(h.GpuLoad)}{note}",
+            SymbolRegular.Temperature24, typeof(MonitorPage));
+    }
+
+    private IEnumerable<CommandItem> Cpu()
+    {
+        var h = _monitor.Latest.Headline;
+        yield return Info($"CPU load {Pct(h.CpuLoad)}  ·  {Deg(h.CpuTemp)}", _system?.CpuName, SymbolRegular.DeveloperBoard24, typeof(MonitorPage));
+    }
+
+    private IEnumerable<CommandItem> Gpu()
+    {
+        var h = _monitor.Latest.Headline;
+        yield return Info($"GPU load {Pct(h.GpuLoad)}  ·  {Deg(h.GpuTemp)}", _system?.Gpus.FirstOrDefault(), SymbolRegular.Video24, typeof(MonitorPage));
+    }
+
+    private IEnumerable<CommandItem> Memory()
+    {
+        if (_system is null) yield break;
+        var s = Safe(() => _services.GetRequiredService<ISystemInfoService>().Refresh(_system)) ?? _system;
+        long used = s.TotalMemoryBytes - s.AvailableMemoryBytes;
+        var top = _samples.GroupBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(g => (Name: g.Key, Bytes: g.Sum(p => p.PrivateWorkingSet)))
+            .OrderByDescending(x => x.Bytes).Take(3)
+            .Select(x => $"{Path.GetFileNameWithoutExtension(x.Name)} {ByteSize.Format(x.Bytes)}");
+        yield return Info($"Memory {ByteSize.Format(used)} of {ByteSize.Format(s.TotalMemoryBytes)} used ({used * 100.0 / s.TotalMemoryBytes:0}%)",
+            "Biggest: " + string.Join(", ", top), SymbolRegular.Ram20, typeof(ProcessesPage));
+    }
+
+    private IEnumerable<CommandItem> Disks()
+    {
+        if (_system is null) yield break;
+        foreach (var d in _system.Drives)
+            yield return Info($"{d.Name.TrimEnd('\\')}  {ByteSize.Format(d.FreeBytes)} free of {ByteSize.Format(d.TotalBytes)}",
+                (string.IsNullOrWhiteSpace(d.Label) ? "" : d.Label + " · ") + $"{d.UsedPercent:0}% used · Enter shows what's using it",
+                SymbolRegular.Storage24, typeof(DiskUsagePage));
+    }
+
+    private static IEnumerable<CommandItem> Uptime()
+    {
+        var up = TimeSpan.FromMilliseconds(Environment.TickCount64);
+        string text = up.TotalDays >= 1 ? $"{(int)up.TotalDays} d {up.Hours} h" : $"{up.Hours} h {up.Minutes} min";
+        yield return Info($"Up for {text}", $"Since {DateTime.Now - up:ddd d MMM, HH:mm}", SymbolRegular.Clock24, null);
+    }
+
+    private NetAdapter? ActiveAdapter => _adapters.FirstOrDefault(a => a.IsUp && !a.IsVirtual && a.Gateways.Count > 0);
+
+    private IEnumerable<CommandItem> Ip()
+    {
+        if (ActiveAdapter is not { } a) yield break;
+        string ip = a.IPv4.FirstOrDefault() ?? a.IPv6.FirstOrDefault() ?? "?";
+        yield return Info($"IP {ip}", $"{a.Name} · router {a.Gateways.FirstOrDefault(g => g.Contains('.'))} · Enter copies the IP",
+            SymbolRegular.Globe24, null, copy: ip);
+    }
+
+    private IEnumerable<CommandItem> Internet()
+    {
+        var a = ActiveAdapter;
+        string title = a is null ? "Not connected" : _internet switch { true => "Online", false => "Connected, but no internet", _ => "Connected" };
+        yield return Info(title, a is null ? null : $"via {a.Kind} ({a.Name})", SymbolRegular.Globe24, typeof(NetworkPage));
+    }
+
+    private IEnumerable<CommandItem> WifiAnswer()
+    {
+        if (_wifi is not { HasAdapter: true } w) yield break;
+        yield return w.Connection is { } c
+            ? Info($"Wi-Fi: {c.Ssid}  ·  {c.SignalPercent}%", string.Join(" · ", new[] { c.Band, c.Standard, c.Security }.Where(x => x is not null)),
+                SymbolRegular.Wifi124, typeof(NetworkPage))
+            : Info($"Wi-Fi: {w.State}", w.Problem, SymbolRegular.WifiOff24, typeof(NetworkPage));
+    }
+
+    private IEnumerable<CommandItem> BatteryAnswer()
+    {
+        foreach (var b in _batteries)
+            yield return Info($"Battery {b.ChargePercent}%" + (b.Charging == true ? "  ·  charging" : b.PluggedIn == true ? "  ·  plugged in" : ""),
+                b.RunTimeLeft is { } t ? $"About {(int)t.TotalHours} h {t.Minutes} min left" : null, SymbolRegular.Battery1024, typeof(BatteryPage));
+    }
+
+    // ---- actions
+
+    private sealed record ActionEntry(string Name, string[] Aliases, SymbolRegular Icon, string? Confirm, Func<Task<CommandResult>> Run, Func<string?>? Detail = null);
+
+    private IEnumerable<CommandItem> ActionItems(string text)
+    {
+        var net = _services.GetRequiredService<INetworkService>();
+        ActionEntry[] actions =
+        [
+            new("Clear DNS cache", ["flush dns", "dns"], SymbolRegular.ArrowReset24, null,
+                async () => await Task.Run(net.FlushDns) ? CommandResult.Say("DNS cache cleared.") : CommandResult.Say("Couldn't clear the DNS cache.")),
+            new("Empty Recycle Bin", ["recycle bin", "trash", "empty bin"], SymbolRegular.Delete24,
+                "Permanently deletes everything in the Recycle Bin. Enter again to confirm.",
+                async () => await Task.Run(SystemActions.EmptyRecycleBin) ? CommandResult.Say("Recycle Bin emptied.") : CommandResult.Say("Couldn't empty the Recycle Bin."),
+                () => SystemActions.RecycleBinSize() is var (bytes, n) && n > 0 ? $"{n:N0} items, {ByteSize.Format(bytes)}" : "Already empty"),
+            new("Scan for junk", ["clean junk", "junk", "clean up", "free space"], SymbolRegular.Broom24, null,
+                () => OpenAndRun<CleanerViewModel>(typeof(CleanerPage), vm => vm.ScanCommand)),
+            new("Scan the registry", ["registry scan"], SymbolRegular.Wrench24, null,
+                () => OpenAndRun<RegistryCleanerViewModel>(typeof(RegistryCleanerPage), vm => vm.ScanCommand)),
+            new("Check for driver updates", ["driver updates", "update drivers"], SymbolRegular.ArrowSync24, null,
+                () => OpenAndRun<DriversViewModel>(typeof(DriversPage), vm => vm.CheckCommand)),
+            new("Test latency", ["ping", "latency", "lag"], SymbolRegular.Timer24, null,
+                () => OpenAndRun<NetworkViewModel>(typeof(NetworkPage), vm => vm.TestLatencyCommand)),
+            new("Scan Wi-Fi networks", ["wifi scan", "nearby networks"], SymbolRegular.Wifi124, null,
+                () => OpenAndRun<NetworkViewModel>(typeof(NetworkPage), vm => vm.ScanCommand)),
+            new("Lock PC", ["lock"], SymbolRegular.LockClosed24, null,
+                () => { SystemActions.Lock(); return Task.FromResult(CommandResult.Done); }),
+            new("Sleep", ["suspend"], SymbolRegular.WeatherMoon24, "Puts the PC to sleep. Enter again to confirm.",
+                () => { SystemActions.Sleep(); return Task.FromResult(CommandResult.Done); }),
+            new("Restart PC", ["reboot", "restart computer"], SymbolRegular.ArrowClockwise24,
+                "Restarts now; unsaved work in other apps is lost. Enter again to confirm.",
+                () => { SystemActions.Restart(); return Task.FromResult(CommandResult.Done); }),
+            new("Shut down", ["shutdown", "power off", "turn off"], SymbolRegular.Power24,
+                "Shuts down now; unsaved work in other apps is lost. Enter again to confirm.",
+                () => { SystemActions.ShutDown(); return Task.FromResult(CommandResult.Done); }),
+            new("Restart Explorer", ["fix taskbar", "taskbar frozen", "restart shell"], SymbolRegular.ArrowRepeatAll24,
+                "Closes and reopens the taskbar and all File Explorer windows. Enter again to confirm.",
+                async () => { await Task.Run(SystemActions.RestartExplorer); return CommandResult.Say("Explorer restarted."); }),
+        ];
+        foreach (var a in actions)
+        {
+            int score = Fuzzy.Best(text, a.Name, a.Aliases);
+            if (score <= 0) continue;
+            yield return new CommandItem
+            {
+                Title = a.Name, Subtitle = a.Detail?.Invoke() ?? "Action", Icon = a.Icon, Kind = "Action", Score = score,
+                ConfirmText = a.Confirm, Run = a.Run,
+            };
+        }
+    }
+
+    /// <summary>Opens a page, then starts its scan/check once the page has loaded.</summary>
+    private Task<CommandResult> OpenAndRun<TVm>(Type page, Func<TVm, System.Windows.Input.ICommand> pick) where TVm : notnull
+    {
+        Open(page);
+        _ = Application.Current.Dispatcher.InvokeAsync(() =>
+        {
+            var cmd = pick(_services.GetRequiredService<TVm>());
+            if (cmd.CanExecute(null)) cmd.Execute(null);
+        }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        return Task.FromResult(CommandResult.Done);
+    }
+
+    // ---- processes
+
+    private string Describe(ProcessSample p)
+    {
+        if (_descriptions.TryGetValue(p.Name, out var cached)) return cached ?? p.Name;
+        string? desc = null;
+        try
+        {
+            if (_processes.GetImagePath(p.Pid) is { } path && File.Exists(path))
+                desc = FileVersionInfo.GetVersionInfo(path).FileDescription?.Trim();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        if (string.IsNullOrWhiteSpace(desc)) desc = null;
+        _descriptions[p.Name] = desc;
+        return desc ?? p.Name;
+    }
+
+    private static readonly string WindowsDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+    private readonly Dictionary<string, bool> _isWindows = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Lives in the Windows folder (svchost, dwm…): shown, but not offered for ending from suggestions.</summary>
+    private bool IsWindowsProcess(ProcessSample p)
+    {
+        if (_isWindows.TryGetValue(p.Name, out bool known)) return known;
+        string? path = Safe(() => _processes.GetImagePath(p.Pid));
+        // No readable path almost always means a protected system process.
+        bool windows = path is null || path.StartsWith(WindowsDir, StringComparison.OrdinalIgnoreCase);
+        _isWindows[p.Name] = windows;
+        return windows;
+    }
+
+    private IEnumerable<CommandItem> KillItems(string arg)
+    {
+        int self = Environment.ProcessId;
+        var groups = _samples
+            .Where(p => p.Pid > 4 && p.Pid != self)
+            .GroupBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(g =>
+            {
+                string exe = g.Key;
+                int score = Math.Max(Fuzzy.Score(arg, Path.GetFileNameWithoutExtension(exe)), Fuzzy.Score(arg, exe));
+                // Only describe plausible matches (reading a file's description is the slow part).
+                if (score > 0 || arg.Length >= 3) score = Math.Max(score, Fuzzy.Score(arg, Describe(g.First())) + 5);
+                return (Group: g.ToList(), Exe: exe, Score: score);
+            })
+            .Where(x => x.Score >= 300)
+            .OrderByDescending(x => x.Score)
+            .Take(5)
+            .ToList();
+
+        foreach (var (group, exe, score) in groups)
+        {
+            var endable = group.Where(p => !_processes.IsCritical(p.Pid, p.Name)).ToList();
+            long memory = group.Sum(p => p.PrivateWorkingSet);
+            string name = Describe(group[0]);
+            if (endable.Count == 0)
+            {
+                yield return new CommandItem
+                {
+                    Title = $"{name} ({exe})", Subtitle = "Critical Windows process: PcWorkbench won't end it", Icon = SymbolRegular.ShieldError24,
+                    Kind = "Locked", Score = score, Run = () => Task.FromResult(new CommandResult(null, false)),
+                };
+                continue;
+            }
+            string what = $"{endable.Count} process{(endable.Count == 1 ? "" : "es")}, {ByteSize.Format(memory)}";
+            yield return new CommandItem
+            {
+                Title = $"End {name}", Subtitle = $"{exe} · {what}", Icon = SymbolRegular.DismissCircle24, Kind = "End", Score = score + 100,
+                ConfirmText = $"Ends {what} of {exe}; unsaved work in it is lost. Enter again to confirm.",
+                Run = () => EndAsync(endable, exe),
+            };
+        }
+    }
+
+    private async Task<CommandResult> EndAsync(List<ProcessSample> processes, string exe)
+    {
+        var outcomes = await Task.Run(() => processes.Select(p => _processes.End(p, tree: false)).ToList());
+        SampleProcesses();
+        int ended = outcomes.Count(o => o.Result is EndResult.Ended or EndResult.NotRunning);
+        if (ended == processes.Count) return CommandResult.Say($"Ended {exe}.");
+        var failure = outcomes.First(o => o.Result is not (EndResult.Ended or EndResult.NotRunning));
+        return CommandResult.Say($"Ended {ended} of {processes.Count}. {failure.Message}");
+    }
+
+    /// <summary>"what's using cpu", "memory hogs"… → the top processes, each endable.</summary>
+    private IEnumerable<CommandItem> HogItems(string text)
+    {
+        bool cpu = Fuzzy.Best(text, "what's using cpu", ["cpu hogs", "top cpu", "why is my pc slow", "slow pc"]) >= 650;
+        bool mem = !cpu && Fuzzy.Best(text, "what's using memory", ["memory hogs", "ram hogs", "top memory", "what's using ram"]) >= 650;
+        if (!cpu && !mem) yield break;
+        int self = Environment.ProcessId;
+        var byName = _samples
+            .Where(p => p.Pid > 4 && p.Pid != self && !_processes.IsCritical(p.Pid, p.Name))
+            .GroupBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(g => (Name: g.Key, Cpu: g.Sum(p => _cpuNow.GetValueOrDefault(p.Key)), Mem: g.Sum(p => p.PrivateWorkingSet), List: g.ToList()))
+            .ToList();
+        var top = (cpu ? byName.OrderByDescending(x => x.Cpu) : byName.OrderByDescending(x => x.Mem)).Take(5);
+        int score = 1500;
+        foreach (var t in top)
+        {
+            string label = cpu ? $"{t.Cpu:0.#}% CPU" : ByteSize.Format(t.Mem);
+            bool windows = IsWindowsProcess(t.List[0]);
+            yield return new CommandItem
+            {
+                Title = $"{Describe(t.List[0])}  ·  {label}",
+                Subtitle = windows ? $"{t.Name} · part of Windows · Enter opens Processes" : $"{t.Name} · Enter twice to end it",
+                Icon = cpu ? SymbolRegular.DeveloperBoard24 : SymbolRegular.Ram20, Kind = cpu ? "CPU" : "RAM", Score = score--,
+                ConfirmText = windows ? null : $"Ends every {t.Name} process; unsaved work in it is lost. Enter again to confirm.",
+                Run = windows
+                    ? () => { Open(typeof(ProcessesPage)); return Task.FromResult(CommandResult.Done); }
+                    : () => EndAsync(t.List, t.Name),
+            };
+        }
+    }
+
+    // ---- paths
+
+    private IEnumerable<CommandItem> PathItems(string text, bool onlyUnlock = false, bool onlyDisk = false)
+    {
+        string path = Environment.ExpandEnvironmentVariables(text.Trim().Trim('"'));
+        if (path.Length < 3 || !Path.IsPathFullyQualified(path) || !(File.Exists(path) || Directory.Exists(path))) yield break;
+        bool isDir = Directory.Exists(path);
+        string name = Path.GetFileName(path.TrimEnd('\\')) is { Length: > 0 } n ? n : path;
+        if (!onlyDisk)
+            yield return new CommandItem
+            {
+                Title = $"What's locking {name}?", Subtitle = path, Icon = SymbolRegular.LockOpen24, Kind = "Unlock", Score = 1200,
+                Run = async () =>
+                {
+                    Open(typeof(UnlockerPage));
+                    await _services.GetRequiredService<UnlockerViewModel>().CheckPathAsync(path);
+                    return CommandResult.Done;
+                },
+            };
+        if (!onlyUnlock && isDir)
+            yield return new CommandItem
+            {
+                Title = $"What's taking space in {name}?", Subtitle = path, Icon = SymbolRegular.DataPie24, Kind = "Disk", Score = 1190,
+                Run = () =>
+                {
+                    Open(typeof(DiskUsagePage));
+                    _ = _services.GetRequiredService<DiskUsageViewModel>().ScanPathAsync(path);
+                    return Task.FromResult(CommandResult.Done);
+                },
+            };
+        if (!onlyUnlock && !onlyDisk)
+            yield return new CommandItem
+            {
+                Title = $"Show {name} in File Explorer", Subtitle = path, Icon = SymbolRegular.FolderOpen24, Kind = "Open", Score = 1180,
+                Run = () =>
+                {
+                    Process.Start(new ProcessStartInfo("explorer.exe", isDir ? $"\"{path}\"" : $"/select,\"{path}\"") { UseShellExecute = false });
+                    return Task.FromResult(CommandResult.Done);
+                },
+            };
+    }
+
+    // ---- services
+
+    private IEnumerable<CommandItem> ServiceItems(Verb verb, string arg)
+    {
+        var manager = _services.GetRequiredService<IServicesManager>();
+        _serviceList ??= Safe(manager.GetServices) ?? [];
+        var matches = _serviceList
+            .Select(s => (S: s, Score: Math.Max(Fuzzy.Score(arg, s.DisplayName), Fuzzy.Score(arg, s.Name))))
+            .Where(x => x.Score >= 600)
+            .OrderByDescending(x => x.Score)
+            .Take(4)
+            .ToList();
+        bool admin = Elevation.IsElevated;
+        string action = verb switch { Verb.StartService => "Start", Verb.StopService => "Stop", _ => "Restart" };
+        string past = verb switch { Verb.StartService => "started", Verb.StopService => "stopped", _ => "restarted" };
+        foreach (var (s, score) in matches)
+        {
+            string? blocked = !admin ? "Needs administrator rights"
+                : s.IsProtected && verb != Verb.StartService ? "Core Windows service: locked"
+                : verb == Verb.StartService && s.IsRunning ? "Already running"
+                : verb == Verb.StopService && s.IsStopped ? "Already stopped"
+                : null;
+            yield return new CommandItem
+            {
+                Title = $"{action} service: {s.DisplayName}", Subtitle = blocked ?? $"{s.Name} · {s.State}", Icon = SymbolRegular.Settings24,
+                Kind = "Service", Score = score + 50,
+                ConfirmText = blocked is null && verb != Verb.StartService
+                    ? $"{action}s {s.DisplayName}" + (s.Dependents.Count > 0 ? $" and {s.Dependents.Count} service(s) that depend on it" : "") + ". Enter again to confirm."
+                    : null,
+                Run = async () =>
+                {
+                    if (blocked is not null) return CommandResult.Say(blocked);
+                    await Task.Run(() =>
+                    {
+                        if (verb == Verb.StartService) manager.Start(s);
+                        else if (verb == Verb.StopService) manager.Stop(s);
+                        else manager.Restart(s);
+                    });
+                    _serviceList = null;
+                    return CommandResult.Say($"{s.DisplayName} {past}.");
+                },
+            };
+        }
+    }
+
+    // ---- uninstall
+
+    private CommandItem UninstallItem(string arg) => new()
+    {
+        Title = $"Uninstall \"{arg}\"…", Subtitle = "Opens Installed apps filtered to it; nothing is removed until you confirm there",
+        Icon = SymbolRegular.Delete24, Kind = "Page", Score = 1000,
+        Run = () =>
+        {
+            Open(typeof(AppsPage));
+            _services.GetRequiredService<AppsViewModel>().Search = arg;
+            return Task.FromResult(CommandResult.Done);
+        },
+    };
+}

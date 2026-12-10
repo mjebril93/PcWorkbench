@@ -31,6 +31,9 @@ public partial class SettingsViewModel : ObservableObject
     public bool IsElevated { get; } = Elevation.IsElevated;
 
     [ObservableProperty] private bool _alertsEnabled;
+    [ObservableProperty] private string _commandBarHotkey = "Ctrl+Alt+Space";
+    [ObservableProperty] private string? _commandBarNote;
+    public string[] HotkeyChoices { get; } = Services.HotkeyService.Choices;
     [ObservableProperty] private double _cpuLimit;
     [ObservableProperty] private double _gpuLimit;
     [ObservableProperty] private double _driveLimit;
@@ -58,6 +61,8 @@ public partial class SettingsViewModel : ObservableObject
         RepeatMinutes = s.RepeatMinutes;
         MinimizeToTray = s.MinimizeToTrayOnClose;
         ShowTempInTray = s.ShowTempInTrayIcon;
+        CommandBarHotkey = HotkeyChoices.Contains(s.CommandBarHotkey) ? s.CommandBarHotkey : HotkeyChoices[0];
+        RefreshCommandBarNote();
         RefreshAutoStart();
         _loading = false;
     }
@@ -89,6 +94,19 @@ public partial class SettingsViewModel : ObservableObject
     private static int Clamp(double v, int min, int max) => (int)Math.Clamp(Math.Round(double.IsNaN(v) ? min : v), min, max);
 
     partial void OnAlertsEnabledChanged(bool value) => Save(s => s.AlertsEnabled = value);
+    partial void OnCommandBarHotkeyChanged(string value) => Save(s => s.CommandBarHotkey = value);
+
+    public void RefreshCommandBarNote()
+    {
+        if (System.Windows.Application.Current is not App app) return;
+        CommandBarNote = app.CommandBarHotkeyProblem
+            ?? (app.CommandBarHotkeyActive is { } k
+                ? $"Press {k} anywhere to open it. Works while PcWorkbench runs (also from the notification area)."
+                : "Off. You can still open it from the tray icon's menu.");
+    }
+
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    private static void OpenCommandBar() => (System.Windows.Application.Current as App)?.ShowCommandBar(null);
     partial void OnCpuLimitChanged(double value) => Save(s => s.CpuLimitC = Clamp(value, 40, 110));
     partial void OnGpuLimitChanged(double value) => Save(s => s.GpuLimitC = Clamp(value, 40, 110));
     partial void OnDriveLimitChanged(double value) => Save(s => s.DriveLimitC = Clamp(value, 30, 90));
