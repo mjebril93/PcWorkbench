@@ -102,6 +102,33 @@
                 </StackPanel>
             </ui:Card>
 
+            <!-- About & install -->
+            <ui:Card Padding="20,16" Margin="0,0,0,10" DataContext="{Binding Install}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Image Source="pack://application:,,,/Assets/PcWorkbench.ico" Width="40" Height="40" VerticalAlignment="Top" Margin="0,2,14,0" />
+                    <StackPanel Grid.Column="1" Margin="0,0,16,0">
+                        <TextBlock Style="{StaticResource TextPrimary}" FontSize="16" FontWeight="SemiBold" Text="{Binding VersionText}" />
+                        <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" TextWrapping="Wrap" Text="{Binding Status}" />
+                        <CheckBox Content="Also put a shortcut on the desktop" IsChecked="{Binding DesktopShortcut}" Margin="0,6,0,0"
+                                  Visibility="{Binding CanInstall, Converter={StaticResource BoolToVisible}}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" VerticalAlignment="Top">
+                        <ui:Button Content="{Binding InstallButtonText}" Appearance="Primary" Command="{Binding InstallCommand}" HorizontalAlignment="Stretch"
+                                   Visibility="{Binding CanInstall, Converter={StaticResource BoolToVisible}}" Margin="0,0,0,6">
+                            <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowDownload24" /></ui:Button.Icon>
+                        </ui:Button>
+                        <ui:Button Content="Open data folder" Command="{Binding OpenDataFolderCommand}" HorizontalAlignment="Stretch">
+                            <ui:Button.Icon><ui:SymbolIcon Symbol="Folder24" /></ui:Button.Icon>
+                        </ui:Button>
+                    </StackPanel>
+                </Grid>
+            </ui:Card>
+
             <!-- Command bar -->
             <ui:Card Padding="20,16" Margin="0,0,0,10">
                 <Grid>

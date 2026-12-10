@@ -21,7 +21,7 @@
 
         <ui:TitleBar Grid.Row="0" Title="{Binding Title}">
             <ui:TitleBar.Icon>
-                <ui:SymbolIcon Symbol="DeveloperBoard24" />
+                <ui:ImageIcon Source="pack://application:,,,/Assets/PcWorkbench.ico" Width="16" Height="16" />
             </ui:TitleBar.Icon>
         </ui:TitleBar>
 

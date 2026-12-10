@@ -8,7 +8,10 @@
     <UseWindowsForms>true</UseWindowsForms>
     <AssemblyName>PcWorkbench</AssemblyName>
     <RootNamespace>PcWorkbench.App</RootNamespace>
-    <Version>0.1.0</Version>
+    <Version>1.0.0</Version>
+    <ApplicationIcon>Assets\PcWorkbench.ico</ApplicationIcon>
+    <Product>PcWorkbench</Product>
+    <Description>Clean, monitor and control your PC</Description>
   </PropertyGroup>
 
   <!-- Starts as the current user. Release builds then ask for admin themselves, but only when no copy is already
@@ -16,6 +19,10 @@
   <PropertyGroup>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\PcWorkbench.ico" />
+  </ItemGroup>
 
   <!-- Keep WinForms/Drawing out of the global usings so Application, MessageBox, Brush etc. stay WPF's. -->
   <ItemGroup>

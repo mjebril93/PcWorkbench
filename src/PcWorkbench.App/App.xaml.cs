@@ -17,6 +17,7 @@ using PcWorkbench.Core.AppUpdates;
 using PcWorkbench.Core.Sentinel;
 using PcWorkbench.Core.Timeline;
 using PcWorkbench.Core.Tweaks;
+using PcWorkbench.Core.Install;
 using PcWorkbench.Core.WinServices;
 using PcWorkbench.Core.Network;
 using PcWorkbench.Core.CommandBar;
@@ -98,6 +99,8 @@ public partial class App : Application
                     Environment.GetEnvironmentVariable("PCWORKBENCH_SETTINGS_DIR") is { Length: > 0 } tdir ? System.IO.Path.Combine(tdir, "timeline") : null));
                 services.AddSingleton<TimelineRecorder>();
                 services.AddSingleton(_ => new TweakEngine());
+                services.AddSingleton(_ => new SelfInstaller());
+                services.AddSingleton<InstallViewModel>();
                 services.AddSingleton<TweaksViewModel>();
                 services.AddSingleton<TweaksPage>();
                 services.AddSingleton<TimelineViewModel>();
@@ -232,6 +235,12 @@ public partial class App : Application
     private async void HandleCommand(string[] args, bool fromAnotherLaunch)
     {
         if (_host is null) return;
+        if (args.Contains("--uninstall", StringComparer.OrdinalIgnoreCase))
+        {
+            if (!args.Contains("--quiet", StringComparer.OrdinalIgnoreCase)) ShowMainWindow(typeof(SettingsPage));
+            await _host.Services.GetRequiredService<InstallViewModel>().UninstallAsync(args.Contains("--quiet", StringComparer.OrdinalIgnoreCase));
+            return;
+        }
         if (ArgValue(args, "--command") is { } command || args.Contains("--command", StringComparer.OrdinalIgnoreCase))
         {
             ShowCommandBar(ArgValue(args, "--command"));
