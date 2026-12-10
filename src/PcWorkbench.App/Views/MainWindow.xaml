@@ -64,6 +64,26 @@
                         <ui:SymbolIcon Symbol="Rocket24" />
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
+                <ui:NavigationViewItem Content="Installed apps" TargetPageType="{x:Type pages:AppsPage}">
+                    <ui:NavigationViewItem.Icon>
+                        <ui:SymbolIcon Symbol="Apps24" />
+                    </ui:NavigationViewItem.Icon>
+                </ui:NavigationViewItem>
+                <ui:NavigationViewItem Content="Disk usage" TargetPageType="{x:Type pages:DiskUsagePage}">
+                    <ui:NavigationViewItem.Icon>
+                        <ui:SymbolIcon Symbol="DataPie24" />
+                    </ui:NavigationViewItem.Icon>
+                </ui:NavigationViewItem>
+                <ui:NavigationViewItem Content="Drive health" TargetPageType="{x:Type pages:DriveHealthPage}">
+                    <ui:NavigationViewItem.Icon>
+                        <ui:SymbolIcon Symbol="Storage24" />
+                    </ui:NavigationViewItem.Icon>
+                </ui:NavigationViewItem>
+                <ui:NavigationViewItem Content="Battery" TargetPageType="{x:Type pages:BatteryPage}" Visibility="{Binding BatteryVisibility}">
+                    <ui:NavigationViewItem.Icon>
+                        <ui:SymbolIcon Symbol="Battery1024" />
+                    </ui:NavigationViewItem.Icon>
+                </ui:NavigationViewItem>
             </ui:NavigationView.MenuItems>
         </ui:NavigationView>
     </Grid>

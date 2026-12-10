@@ -7,7 +7,11 @@ using PcWorkbench.App.Services;
 using PcWorkbench.App.ViewModels;
 using PcWorkbench.App.Views;
 using PcWorkbench.App.Views.Pages;
+using PcWorkbench.Core.Apps;
+using PcWorkbench.Core.Battery;
 using PcWorkbench.Core.Cleaner;
+using PcWorkbench.Core.DiskUsage;
+using PcWorkbench.Core.Drives;
 using PcWorkbench.Core.Hardware;
 using PcWorkbench.Core.Startup;
 using PcWorkbench.Core.SystemInfo;
@@ -35,6 +39,10 @@ public partial class App : Application
                 services.AddSingleton<IHardwareMonitorService, HardwareMonitorService>();
                 services.AddSingleton<IJunkScanner>(_ => new JunkScanner());
                 services.AddSingleton<IStartupManager>(_ => new StartupManager());
+                services.AddSingleton<IInstalledAppsService, InstalledAppsService>();
+                services.AddSingleton<IFolderScanner>(_ => new FolderScanner());
+                services.AddSingleton<IDriveHealthService, DriveHealthService>();
+                services.AddSingleton<IBatteryService, BatteryService>();
 
                 // Shell
                 services.AddSingleton<MainWindowViewModel>();
@@ -49,6 +57,14 @@ public partial class App : Application
                 services.AddSingleton<CleanerPage>();
                 services.AddSingleton<StartupViewModel>();
                 services.AddSingleton<StartupPage>();
+                services.AddSingleton<AppsViewModel>();
+                services.AddSingleton<AppsPage>();
+                services.AddSingleton<DiskUsageViewModel>();
+                services.AddSingleton<DiskUsagePage>();
+                services.AddSingleton<DriveHealthViewModel>();
+                services.AddSingleton<DriveHealthPage>();
+                services.AddSingleton<BatteryViewModel>();
+                services.AddSingleton<BatteryPage>();
             })
             .Build();
 
