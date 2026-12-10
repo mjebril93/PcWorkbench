@@ -16,6 +16,7 @@ using PcWorkbench.Core.Drivers;
 using PcWorkbench.Core.AppUpdates;
 using PcWorkbench.Core.Sentinel;
 using PcWorkbench.Core.Timeline;
+using PcWorkbench.Core.Tweaks;
 using PcWorkbench.Core.WinServices;
 using PcWorkbench.Core.Network;
 using PcWorkbench.Core.CommandBar;
@@ -96,6 +97,9 @@ public partial class App : Application
                 services.AddSingleton(_ => new TimelineStore(
                     Environment.GetEnvironmentVariable("PCWORKBENCH_SETTINGS_DIR") is { Length: > 0 } tdir ? System.IO.Path.Combine(tdir, "timeline") : null));
                 services.AddSingleton<TimelineRecorder>();
+                services.AddSingleton(_ => new TweakEngine());
+                services.AddSingleton<TweaksViewModel>();
+                services.AddSingleton<TweaksPage>();
                 services.AddSingleton<TimelineViewModel>();
                 services.AddSingleton<TimelinePage>();
                 services.AddSingleton<SentinelViewModel>();

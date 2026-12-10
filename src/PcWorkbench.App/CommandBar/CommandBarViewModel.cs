@@ -39,6 +39,7 @@ public partial class CommandBarViewModel : ObservableObject
         new("Disk usage", typeof(DiskUsagePage), SymbolRegular.DataPie24, ["space", "disk space", "storage", "big files", "folder sizes"]),
         new("Startup apps", typeof(StartupPage), SymbolRegular.Rocket24, ["startup", "boot", "sign-in apps"]),
         new("Timeline", typeof(TimelinePage), SymbolRegular.History24, ["history", "what happened", "why was it slow", "busy moments"]),
+        new("Privacy & tweaks", typeof(TweaksPage), SymbolRegular.ShieldKeyhole24, ["privacy", "tweaks", "telemetry", "bing", "ads", "classic menu", "file extensions", "mouse acceleration"]),
         new("Sentinel", typeof(SentinelPage), SymbolRegular.ShieldCheckmark24, ["changes", "what changed", "watcher", "new startup"]),
         new("Processes", typeof(ProcessesPage), SymbolRegular.TaskListLtr24, ["task manager", "running"]),
         new("Services", typeof(ServicesPage), SymbolRegular.Settings24, ["windows services"]),
