@@ -32,6 +32,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\PcWorkbench.Core\PcWorkbench.Core.csproj" />
+    <ProjectReference Include="..\PcWorkbench.Mouse\PcWorkbench.Mouse.csproj" />
   </ItemGroup>
 
   <ItemGroup>

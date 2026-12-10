@@ -23,6 +23,7 @@ public sealed class TrayService : IDisposable
     public event EventHandler<bool>? PauseToggled;
 
     private readonly Forms.ToolStripMenuItem _commandBarItem;
+    private readonly int _mouseInsertAt;
 
     /// <summary>Shows the current shortcut next to the menu entry.</summary>
     public void SetCommandBarHotkey(string? hotkey) => _commandBarItem.ShortcutKeyDisplayString = hotkey ?? "";
@@ -41,6 +42,7 @@ public sealed class TrayService : IDisposable
         _pauseItem.CheckedChanged += (_, _) => PauseToggled?.Invoke(this, _pauseItem.Checked);
         menu.Items.Add(_pauseItem);
         menu.Items.Add(new Forms.ToolStripSeparator());
+        _mouseInsertAt = menu.Items.Count;
         menu.Items.Add("Exit", null, (_, _) => ExitRequested?.Invoke(this, EventArgs.Empty));
 
         _icon = new Forms.NotifyIcon { Text = "PcWorkbench", ContextMenuStrip = menu, Visible = true };
@@ -48,6 +50,30 @@ public sealed class TrayService : IDisposable
         _icon.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) OpenRequested?.Invoke(this, EventArgs.Empty); };
         _icon.BalloonTipClicked += (_, _) => _balloonClick?.Invoke();
         SetIcon("PW", TempLevel.Unknown);
+    }
+
+    /// <summary>Adds "Mouse profile" (switch with one click) and "Button remapping" to the menu, filled in each time it opens.</summary>
+    public void SetMouseMenu(Func<IReadOnlyList<string>> profiles, Func<string?> activeProfile, Action<string> applyProfile,
+        Func<bool> remappingEnabled, Action<bool> setRemapping)
+    {
+        var menu = _icon.ContextMenuStrip!;
+        var profileMenu = new Forms.ToolStripMenuItem("Mouse profile");
+        var remapItem = new Forms.ToolStripMenuItem("Mouse button remapping");
+        remapItem.Click += (_, _) => setRemapping(!remappingEnabled());
+        menu.Items.Insert(_mouseInsertAt, profileMenu);
+        menu.Items.Insert(_mouseInsertAt + 1, remapItem);
+        menu.Items.Insert(_mouseInsertAt + 2, new Forms.ToolStripSeparator());
+        menu.Opening += (_, _) =>
+        {
+            profileMenu.DropDownItems.Clear();
+            var names = profiles();
+            string? active = activeProfile();
+            foreach (var name in names)
+                profileMenu.DropDownItems.Add(new Forms.ToolStripMenuItem(name, null, (_, _) => applyProfile(name))
+                    { Checked = string.Equals(name, active, StringComparison.OrdinalIgnoreCase) });
+            if (names.Count == 0) profileMenu.DropDownItems.Add(new Forms.ToolStripMenuItem("No profiles saved yet") { Enabled = false });
+            remapItem.Checked = remappingEnabled();
+        };
     }
 
     public bool IsPaused

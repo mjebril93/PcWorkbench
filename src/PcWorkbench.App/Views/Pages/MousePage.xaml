@@ -1,0 +1,215 @@
+<Page x:Class="PcWorkbench.App.Views.Pages.MousePage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      xmlns:mouse="clr-namespace:PcWorkbench.App.Mouse"
+      ScrollViewer.CanContentScroll="False"
+      Title="Mouse">
+    <Page.Resources>
+        <mouse:InverseBooleanConverter x:Key="Invert" />
+    </Page.Resources>
+    <Grid Margin="0,8,0,0">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel>
+            <TextBlock Style="{StaticResource PageTitle}" Text="Mouse" />
+            <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" Margin="0,4,0,8" TextWrapping="Wrap"
+                       Text="Pointer and scroll settings, button remapping, macros and profiles that switch by app. Works with any mouse. Nothing you press is logged." />
+        </StackPanel>
+        <ui:InfoBar x:Name="StandaloneBar" Grid.Row="1" Margin="0,0,0,8" Severity="Warning" IsClosable="True"
+                    Title="MouseMaster is running on its own"
+                    Message="Remapping, macros and per-app profiles stay with it for now. Close MouseMaster (it's no longer needed) and restart PcWorkbench." />
+        <TabControl Grid.Row="2" x:Name="Tabs">
+        <TabItem Header="Pointer &amp; scrolling">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ui:Card Margin="0,12,0,16" Padding="8,4" VerticalAlignment="Top" MaxWidth="760" HorizontalAlignment="Left">
+            <StackPanel x:Name="SettingsPanel" Margin="16">
+                <TextBlock Text="Pointer" FontWeight="SemiBold" />
+                <DockPanel Margin="0,4,0,0">
+                    <TextBlock DockPanel.Dock="Right" Width="40" TextAlignment="Right" Text="{Binding PointerSpeed}" />
+                    <Slider Minimum="1" Maximum="20" IsSnapToTickEnabled="True" TickFrequency="1"
+                            Value="{Binding PointerSpeed}" ToolTip="Pointer speed (Windows default: 10)" />
+                </DockPanel>
+                <CheckBox Margin="0,6,0,0" Content="Enhance pointer precision (acceleration)" IsChecked="{Binding EnhancePointerPrecision}" />
+
+                <TextBlock Margin="0,16,0,0" Text="Scrolling" FontWeight="SemiBold" />
+                <StackPanel Margin="0,4,0,0" Orientation="Horizontal" IsEnabled="{Binding ScrollOneScreen, Converter={StaticResource Invert}}">
+                    <TextBlock Text="Lines per notch (1-100)" Width="160" VerticalAlignment="Center" />
+                    <TextBox Width="50" Text="{Binding ScrollLines, UpdateSourceTrigger=PropertyChanged}" />
+                </StackPanel>
+                <CheckBox Margin="0,6,0,0" Content="Scroll one screen at a time" IsChecked="{Binding ScrollOneScreen}" />
+
+                <TextBlock Margin="0,16,0,0" Text="Buttons" FontWeight="SemiBold" />
+                <CheckBox Margin="0,4,0,0" Content="Swap primary and secondary buttons" IsChecked="{Binding SwapButtons}" />
+                <DockPanel Margin="0,6,0,0">
+                    <TextBlock DockPanel.Dock="Left" Text="Double-click speed" Width="120" />
+                    <TextBlock DockPanel.Dock="Right" Width="60" TextAlignment="Right" Text="{Binding DoubleClickTimeMs, StringFormat={}{0} ms}" />
+                    <Slider Minimum="200" Maximum="900" IsSnapToTickEnabled="True" TickFrequency="10"
+                            Value="{Binding DoubleClickTimeMs}" ToolTip="Lower is faster" />
+                </DockPanel>
+
+                <StackPanel Margin="0,16,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="Revert" Padding="12,4" Click="Revert_Click" ToolTip="Reload the current Windows settings" />
+                    <Button Content="Apply" Padding="12,4" Margin="8,0,0,0" Click="Apply_Click" />
+                </StackPanel>
+
+
+                <TextBlock Margin="0,12,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Text="{Binding Status}" />
+            </StackPanel>
+                </ui:Card>
+            </ScrollViewer>
+        </TabItem>
+        <TabItem Header="Buttons">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ui:Card Margin="0,12,0,16" Padding="8,4" VerticalAlignment="Top" MaxWidth="760" HorizontalAlignment="Left">
+            <StackPanel x:Name="ButtonsPanel" Margin="16">
+                <CheckBox Content="Enable button remapping" FontWeight="SemiBold" IsChecked="{Binding Enabled}" Click="SaveMappings_Click"
+                          ToolTip="Turn off to restore every button to normal at once" />
+                <TextBlock Margin="0,4,0,12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
+                           Text="Works while PcWorkbench is running, also from the tray. Some games with anti-cheat ignore remapped buttons." />
+
+                <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="80" />
+                                    <ColumnDefinition Width="110" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Button}" VerticalAlignment="Center" />
+                                <ComboBox Grid.Column="1" ItemsSource="{x:Static mouse:ButtonMappingRow.AllKinds}" SelectedItem="{Binding Kind}" />
+                                <TextBox Grid.Column="2" Margin="8,0,0,0" IsEnabled="{Binding NeedsValue}"
+                                         Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding Hint}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock Margin="0,4,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
+                           Text="Keys: e.g. Ctrl+T, Ctrl+Shift+Tab, F5, PlayPause, VolumeUp, Mute. Click: Left, Right, Middle, Back or Forward. Macro: a name from the Macros tab." />
+
+                <StackPanel Margin="0,16,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="Revert" Padding="12,4" Click="RevertMappings_Click" ToolTip="Reload the saved mappings" />
+                    <Button Content="Save" Padding="12,4" Margin="8,0,0,0" Click="SaveMappings_Click" />
+                </StackPanel>
+
+                <TextBlock Margin="0,12,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Text="{Binding Status}" />
+            </StackPanel>
+                </ui:Card>
+            </ScrollViewer>
+        </TabItem>
+        <TabItem Header="Profiles">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ui:Card Margin="0,12,0,16" Padding="8,4" VerticalAlignment="Top" MaxWidth="760" HorizontalAlignment="Left">
+            <StackPanel x:Name="ProfilesPanel" Margin="16">
+                <TextBlock Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
+                           Text="A profile saves your current Windows mouse settings and button mappings. Applying it switches both at once. You can also switch from the tray icon's Mouse profile menu." />
+                <DockPanel Margin="0,12,0,0">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button Content="Apply" Padding="10,2" Margin="8,0,0,0" Click="ApplyProfile_Click" />
+                        <Button Content="Save current" Padding="10,2" Margin="4,0,0,0" Click="SaveProfile_Click" />
+                        <Button Content="Delete" Padding="10,2" Margin="4,0,0,0" Click="DeleteProfile_Click" />
+                    </StackPanel>
+                    <ComboBox IsEditable="True" ItemsSource="{Binding Names}"
+                              Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" ToolTip="Profile name" />
+                </DockPanel>
+                <TextBlock Margin="0,8,0,0" Text="{Binding ActiveText}" />
+
+                <TextBlock Margin="0,24,0,0" Text="Automatic switching" FontWeight="SemiBold" />
+                <CheckBox Margin="0,6,0,0" Content="Switch profile by the app in front" IsChecked="{Binding AutoSwitch}" />
+                <ItemsControl x:Name="RulesList" Margin="0,8,0,0" ItemsSource="{Binding Rules}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ComboBox IsEditable="True" ToolTip="App (program name, e.g. chrome)"
+                                          ItemsSource="{Binding DataContext.RecentApps, ElementName=RulesList}"
+                                          Text="{Binding App, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Grid.Column="1" Margin="6,0" VerticalAlignment="Center" Text="uses" />
+                                <ComboBox Grid.Column="2" IsEditable="True" ToolTip="Profile"
+                                          ItemsSource="{Binding DataContext.Names, ElementName=RulesList}"
+                                          Text="{Binding Profile, UpdateSourceTrigger=PropertyChanged}" />
+                                <Button Grid.Column="3" Margin="6,0,0,0" Padding="6,0" Content="Remove" Click="RemoveRule_Click" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Margin="0,2,0,0" Padding="10,2" HorizontalAlignment="Left" Content="Add rule" Click="AddRule_Click"
+                        ToolTip="Switch to the app first, then come back: it'll be at the top of the app list" />
+                <DockPanel Margin="0,10,0,0">
+                    <TextBlock DockPanel.Dock="Left" Width="270" VerticalAlignment="Center" Text="Other apps use (empty: no change)" />
+                    <ComboBox IsEditable="True" ItemsSource="{Binding Names}" Text="{Binding DefaultProfile, UpdateSourceTrigger=PropertyChanged}" />
+                </DockPanel>
+                <DockPanel Margin="0,6,0,0">
+                    <TextBlock DockPanel.Dock="Left" Width="270" VerticalAlignment="Center" Text="Next-profile hotkey (optional)" />
+                    <TextBox Text="{Binding CycleHotkey, UpdateSourceTrigger=PropertyChanged}" ToolTip="e.g. Ctrl+Alt+P. Leave empty for none." />
+                </DockPanel>
+                <StackPanel Margin="0,8,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="Revert" Padding="12,4" Click="RevertAutoSwitch_Click" />
+                    <Button Content="Save" Padding="12,4" Margin="8,0,0,0" Click="SaveAutoSwitch_Click" />
+                </StackPanel>
+
+                <TextBlock Margin="0,12,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Text="{Binding Status}" />
+            </StackPanel>
+                </ui:Card>
+            </ScrollViewer>
+        </TabItem>
+        <TabItem Header="Macros">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ui:Card Margin="0,12,0,16" Padding="8,4" VerticalAlignment="Top" MaxWidth="760" HorizontalAlignment="Left">
+            <StackPanel x:Name="MacrosPanel" Margin="16">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button Content="Load" Padding="10,2" Margin="8,0,0,0" Click="LoadMacro_Click" />
+                        <Button Content="Delete" Padding="10,2" Margin="4,0,0,0" Click="DeleteMacro_Click" />
+                    </StackPanel>
+                    <ComboBox IsEditable="True" ItemsSource="{Binding Names}"
+                              Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" ToolTip="Macro name" />
+                </DockPanel>
+
+                <TextBox x:Name="ScriptBox" Margin="0,8,0,0" Height="200" AcceptsReturn="True" FontFamily="Consolas"
+                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                         IsReadOnly="{Binding IsRecording}" Text="{Binding Script, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Margin="0,4,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
+                           Text="One step per line: down Ctrl, up Ctrl, press C, wait 50 (ms), type some text. Lines starting with # are comments. Keys are only captured while recording." />
+
+                <StackPanel Margin="0,16,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="{Binding RecordButtonText}" Padding="12,4" Click="Record_Click" />
+                    <Button Content="Save" Padding="12,4" Margin="8,0,0,0" Click="SaveMacro_Click" />
+                </StackPanel>
+
+                <TextBlock Margin="0,12,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Text="{Binding Status}" />
+            </StackPanel>
+                </ui:Card>
+            </ScrollViewer>
+        </TabItem>
+        <TabItem Header="Devices">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ui:Card Margin="0,12,0,16" Padding="8,4" VerticalAlignment="Top" MaxWidth="760" HorizontalAlignment="Left">
+            <StackPanel x:Name="DevicesPanel" Margin="16">
+                <TextBlock Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
+                           Text="Lists connected HID devices by reading their descriptors only. Nothing is sent to any device. Vendor-defined interfaces are marked *." />
+                <TextBox Margin="0,8,0,0" Height="300" IsReadOnly="True" FontFamily="Consolas" FontSize="11"
+                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Text="{Binding Report, Mode=OneWay}" />
+                <StackPanel Margin="0,16,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="Copy as text" Padding="12,4" Click="CopyDevices_Click"
+                            ToolTip="Copies the list without device paths, which can contain Bluetooth addresses" />
+                    <Button Content="Scan" Padding="12,4" Margin="8,0,0,0" Click="ScanDevices_Click" />
+                </StackPanel>
+                <TextBlock Margin="0,12,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Text="{Binding Status}" />
+            </StackPanel>
+                </ui:Card>
+            </ScrollViewer>
+        </TabItem>
+        </TabControl>
+    </Grid>
+</Page>

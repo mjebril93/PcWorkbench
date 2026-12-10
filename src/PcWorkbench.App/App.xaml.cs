@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using PcWorkbench.App.Services;
+using PcWorkbench.App.Mouse;
 using PcWorkbench.App.ViewModels;
 using PcWorkbench.App.Views;
 using PcWorkbench.App.Views.Pages;
@@ -104,6 +105,8 @@ public partial class App : Application
                 services.AddSingleton<QuickActionsViewModel>();
                 services.AddSingleton<TweaksViewModel>();
                 services.AddSingleton<TweaksPage>();
+                services.AddSingleton<MouseService>();
+                services.AddSingleton<MousePage>();
                 services.AddSingleton<TimelineViewModel>();
                 services.AddSingleton<TimelinePage>();
                 services.AddSingleton<SentinelViewModel>();
@@ -194,6 +197,7 @@ public partial class App : Application
         sentinel.Start();
 
         _host.Services.GetRequiredService<TimelineRecorder>().Start();
+        _host.Services.GetRequiredService<MouseService>().Start();
 
         var window = _host.Services.GetRequiredService<MainWindow>();
         window.Closing += OnMainWindowClosing;
@@ -353,6 +357,7 @@ public partial class App : Application
             _host.Services.GetService<HotkeyService>()?.Dispose();
             _host.Services.GetService<SentinelWatcher>()?.Dispose();
             _host.Services.GetService<TimelineRecorder>()?.Dispose();
+            _host.Services.GetService<MouseService>()?.Dispose();
             await _host.StopAsync(TimeSpan.FromSeconds(2));
             _host.Dispose();
         }

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Mouse settings, button remapping, macros, profiles and HID device listing.
+       Brought in from MouseMaster (github.com/mjebril93/MouseMaster, commit c676df7). No UI here. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="PcWorkbench.Mouse.Tests" />
+  </ItemGroup>
+</Project>

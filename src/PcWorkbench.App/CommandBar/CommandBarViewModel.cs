@@ -39,6 +39,7 @@ public partial class CommandBarViewModel : ObservableObject
         new("Disk usage", typeof(DiskUsagePage), SymbolRegular.DataPie24, ["space", "disk space", "storage", "big files", "folder sizes"]),
         new("Startup apps", typeof(StartupPage), SymbolRegular.Rocket24, ["startup", "boot", "sign-in apps"]),
         new("Timeline", typeof(TimelinePage), SymbolRegular.History24, ["history", "what happened", "why was it slow", "busy moments"]),
+        new("Mouse", typeof(MousePage), SymbolRegular.CursorClick24, ["mouse", "pointer speed", "remap buttons", "macros", "mouse profile", "dpi", "scroll speed", "double click"]),
         new("Privacy & tweaks", typeof(TweaksPage), SymbolRegular.ShieldKeyhole24, ["privacy", "tweaks", "telemetry", "bing", "ads", "classic menu", "file extensions", "mouse acceleration"]),
         new("Sentinel", typeof(SentinelPage), SymbolRegular.ShieldCheckmark24, ["changes", "what changed", "watcher", "new startup"]),
         new("Processes", typeof(ProcessesPage), SymbolRegular.TaskListLtr24, ["task manager", "running"]),
@@ -249,6 +250,7 @@ public partial class CommandBarViewModel : ObservableObject
         list.AddRange(PathItems(text));
         list.AddRange(TimelineItems(text));
         list.AddRange(AnswerItems(text));
+        list.AddRange(MouseProfileItems(text));
         list.AddRange(ActionItems(text));
         list.AddRange(PageItems(text));
         list.AddRange(AppItems(text));
@@ -502,6 +504,25 @@ public partial class CommandBarViewModel : ObservableObject
         foreach (var b in _batteries)
             yield return Info($"Battery {b.ChargePercent}%" + (b.Charging == true ? "  ·  charging" : b.PluggedIn == true ? "  ·  plugged in" : ""),
                 b.RunTimeLeft is { } t ? $"About {(int)t.TotalHours} h {t.Minutes} min left" : null, SymbolRegular.Battery1024, typeof(BatteryPage));
+    }
+
+    // ---- mouse profiles
+
+    private IEnumerable<CommandItem> MouseProfileItems(string text)
+    {
+        var mouse = _services.GetRequiredService<PcWorkbench.App.Mouse.MouseService>();
+        foreach (var name in mouse.Profiles.Names.ToList())
+        {
+            int score = Fuzzy.Best(text, "Mouse profile " + name, ["profile " + name, "mouse " + name, name]);
+            if (score <= 0) continue;
+            bool active = string.Equals(name, mouse.Profiles.ActiveProfile, StringComparison.OrdinalIgnoreCase);
+            yield return new CommandItem
+            {
+                Title = $"Mouse profile: {name}", Subtitle = active ? "Active now" : "Switch pointer settings and buttons",
+                Icon = SymbolRegular.CursorClick24, Kind = "Action", Score = score,
+                Run = () => { mouse.ApplyProfile(name); return Task.FromResult(CommandResult.Say($"Mouse profile \"{name}\" applied.")); },
+            };
+        }
     }
 
     // ---- actions
