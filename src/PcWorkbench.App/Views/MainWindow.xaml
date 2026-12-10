@@ -1,0 +1,55 @@
+<ui:FluentWindow x:Class="PcWorkbench.App.Views.MainWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 xmlns:pages="clr-namespace:PcWorkbench.App.Views.Pages"
+                 Title="{Binding Title}"
+                 Width="1200" Height="780" MinWidth="900" MinHeight="600"
+                 ExtendsContentIntoTitleBar="True"
+                 WindowBackdropType="Mica"
+                 WindowCornerPreference="Round"
+                 WindowStartupLocation="CenterScreen">
+    <ui:FluentWindow.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+    </ui:FluentWindow.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <ui:TitleBar Grid.Row="0" Title="{Binding Title}">
+            <ui:TitleBar.Icon>
+                <ui:SymbolIcon Symbol="DeveloperBoard24" />
+            </ui:TitleBar.Icon>
+        </ui:TitleBar>
+
+        <Grid Grid.Row="1" Margin="12,0,12,8"
+              Visibility="{Binding IsOpen, ElementName=ElevationBar, Converter={StaticResource BoolToVis}}">
+            <ui:InfoBar x:Name="ElevationBar"
+                        Title="Running without administrator rights"
+                        Message="Sensors, system junk folders and machine-wide startup entries need admin access."
+                        Severity="Warning" IsClosable="True"
+                        IsOpen="{Binding ShowElevationWarning, Mode=OneTime}" />
+            <ui:Button Content="Restart as administrator" Command="{Binding RestartElevatedCommand}"
+                       Appearance="Primary" HorizontalAlignment="Right" VerticalAlignment="Center"
+                       Margin="0,0,56,0" />
+        </Grid>
+
+        <ui:NavigationView x:Name="RootNavigation" Grid.Row="2"
+                           PaneDisplayMode="Left"
+                           IsBackButtonVisible="Collapsed"
+                           IsPaneToggleVisible="True"
+                           OpenPaneLength="220"
+                           Padding="24,0,24,24">
+            <ui:NavigationView.MenuItems>
+                <ui:NavigationViewItem Content="Dashboard" TargetPageType="{x:Type pages:DashboardPage}">
+                    <ui:NavigationViewItem.Icon>
+                        <ui:SymbolIcon Symbol="Home24" />
+                    </ui:NavigationViewItem.Icon>
+                </ui:NavigationViewItem>
+            </ui:NavigationView.MenuItems>
+        </ui:NavigationView>
+    </Grid>
+</ui:FluentWindow>
