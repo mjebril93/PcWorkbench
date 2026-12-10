@@ -14,6 +14,7 @@ using PcWorkbench.Core.DiskUsage;
 using PcWorkbench.Core.Drives;
 using PcWorkbench.Core.Drivers;
 using PcWorkbench.Core.WinServices;
+using PcWorkbench.Core.Network;
 using PcWorkbench.Core.Hardware;
 using PcWorkbench.Core.Processes;
 using PcWorkbench.Core.Recovery;
@@ -82,6 +83,8 @@ public partial class App : Application
                 services.AddSingleton<IRestorePointService, RestorePointService>();
                 services.AddSingleton<IDriverService, DriverService>();
                 services.AddSingleton<IServicesManager>(_ => new ServicesManager());
+                services.AddSingleton<INetworkService, NetworkService>();
+                services.AddSingleton<IWifiService, WifiService>();
                 services.AddSingleton(_ => new ExplorerMenu());
                 services.AddSingleton(_ => new ContextMenuManager());
                 services.AddSingleton<ISettingsStore>(_ => new SettingsStore());
@@ -120,6 +123,8 @@ public partial class App : Application
                 services.AddSingleton<ContextMenuPage>();
                 services.AddSingleton<RegistryCleanerViewModel>();
                 services.AddSingleton<RegistryCleanerPage>();
+                services.AddSingleton<NetworkViewModel>();
+                services.AddSingleton<NetworkPage>();
                 services.AddSingleton<ServicesViewModel>();
                 services.AddSingleton<ServicesPage>();
                 services.AddSingleton<DriversViewModel>();

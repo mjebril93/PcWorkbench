@@ -107,6 +107,11 @@
                         <ui:SymbolIcon Symbol="Storage24" />
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
+                <ui:NavigationViewItem Content="Network" TargetPageType="{x:Type pages:NetworkPage}">
+                    <ui:NavigationViewItem.Icon>
+                        <ui:SymbolIcon Symbol="Wifi124" />
+                    </ui:NavigationViewItem.Icon>
+                </ui:NavigationViewItem>
                 <ui:NavigationViewItem Content="Drivers" TargetPageType="{x:Type pages:DriversPage}">
                     <ui:NavigationViewItem.Icon>
                         <ui:SymbolIcon Symbol="DeveloperBoard24" />

@@ -15,6 +15,7 @@
             <conv:NullToCollapsedConverter x:Key="NullToCollapsed" />
             <conv:NullToFalseConverter x:Key="NullToFalse" />
             <conv:NotConverter x:Key="Not" />
+            <conv:ConnectedTagConverter x:Key="ConnectedTag" />
             <conv:BoolToVisibilityConverter x:Key="BoolToVisible" />
 
             <Style x:Key="PageTitle" TargetType="TextBlock">

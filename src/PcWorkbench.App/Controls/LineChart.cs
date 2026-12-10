@@ -69,7 +69,7 @@ public sealed class LineChart : FrameworkElement
         {
             double y = Math.Round(h * i / 4) + 0.5;
             dc.DrawLine(gridPen, new Point(LabelWidth, y), new Point(ActualWidth, y));
-            var label = new FormattedText($"{Maximum * (4 - i) / 4:0}{Unit}", CultureInfo.CurrentCulture,
+            var label = new FormattedText($"{FormatTick(Maximum * (4 - i) / 4)}{Unit}", CultureInfo.CurrentCulture,
                 FlowDirection.LeftToRight, new Typeface("Segoe UI"), 11, labelBrush, dpi);
             double ly = Math.Clamp(y - label.Height / 2, 0, h - label.Height);
             dc.DrawText(label, new Point(0, ly));
@@ -99,4 +99,7 @@ public sealed class LineChart : FrameworkElement
             dc.DrawGeometry(null, pen, geometry);
         }
     }
+
+    /// <summary>Whole numbers for big scales, one or two decimals for small ones (e.g. a 1 Mb/s traffic scale).</summary>
+    private static string FormatTick(double v) => v == 0 || Math.Abs(v) >= 10 ? $"{v:0}" : Math.Abs(v) >= 1 ? $"{v:0.#}" : $"{v:0.##}";
 }
