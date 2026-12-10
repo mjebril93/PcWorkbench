@@ -13,6 +13,7 @@ using PcWorkbench.Core.Cleaner;
 using PcWorkbench.Core.DiskUsage;
 using PcWorkbench.Core.Drives;
 using PcWorkbench.Core.Drivers;
+using PcWorkbench.Core.WinServices;
 using PcWorkbench.Core.Hardware;
 using PcWorkbench.Core.Processes;
 using PcWorkbench.Core.Recovery;
@@ -29,7 +30,9 @@ public partial class App : Application
     /// <summary>Passed by "Restart as administrator", so the new copy waits for this one to close.</summary>
     public const string RestartedArg = "--restarted";
 
-    private const string MutexName = "PcWorkbench.SingleInstance";
+    // PCWORKBENCH_INSTANCE_SUFFIX (testing only) keeps a test copy apart from a copy the user is running.
+    internal static readonly string InstanceSuffix = Environment.GetEnvironmentVariable("PCWORKBENCH_INSTANCE_SUFFIX") ?? "";
+    private static readonly string MutexName = "PcWorkbench.SingleInstance" + InstanceSuffix;
 
     private IHost? _host;
     private Mutex? _instanceMutex;
@@ -78,6 +81,7 @@ public partial class App : Application
                 services.AddSingleton<IProcessService, ProcessService>();
                 services.AddSingleton<IRestorePointService, RestorePointService>();
                 services.AddSingleton<IDriverService, DriverService>();
+                services.AddSingleton<IServicesManager>(_ => new ServicesManager());
                 services.AddSingleton(_ => new ExplorerMenu());
                 services.AddSingleton(_ => new ContextMenuManager());
                 services.AddSingleton<ISettingsStore>(_ => new SettingsStore());
@@ -116,6 +120,8 @@ public partial class App : Application
                 services.AddSingleton<ContextMenuPage>();
                 services.AddSingleton<RegistryCleanerViewModel>();
                 services.AddSingleton<RegistryCleanerPage>();
+                services.AddSingleton<ServicesViewModel>();
+                services.AddSingleton<ServicesPage>();
                 services.AddSingleton<DriversViewModel>();
                 services.AddSingleton<DriversPage>();
                 services.AddSingleton<SettingsViewModel>();

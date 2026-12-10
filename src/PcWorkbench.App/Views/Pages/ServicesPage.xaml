@@ -1,0 +1,123 @@
+<Page x:Class="PcWorkbench.App.Views.Pages.ServicesPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      x:Name="Root"
+      Title="Services">
+    <Grid Margin="0,8,0,8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock Style="{StaticResource PageTitle}" Text="Services" />
+                <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" Margin="0,4,0,0" Text="{Binding Summary}" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <ComboBox Width="160" Margin="0,0,8,0" ItemsSource="{Binding Filters}" SelectedItem="{Binding Filter}" />
+                <ui:TextBox Width="200" Margin="0,0,8,0" PlaceholderText="Search" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}">
+                    <ui:TextBox.Icon><ui:SymbolIcon Symbol="Search24" /></ui:TextBox.Icon>
+                </ui:TextBox>
+                <ui:Button Command="{Binding RefreshCommand}" ToolTip="Refresh">
+                    <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowClockwise24" /></ui:Button.Icon>
+                </ui:Button>
+            </StackPanel>
+        </Grid>
+
+        <StackPanel Grid.Row="1">
+            <ProgressBar Height="4" IsIndeterminate="True" Margin="0,0,0,8" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisible}}" />
+            <ui:InfoBar Margin="0,0,0,8" IsClosable="True" Severity="Informational"
+                        IsOpen="{Binding IsElevated, Mode=OneTime, Converter={StaticResource Not}}"
+                        Title="View only"
+                        Message="Starting, stopping and changing services needs administrator rights. Restart as administrator to make changes." />
+            <ui:InfoBar Margin="0,0,0,8" IsClosable="True" IsOpen="{Binding ShowMessage, Mode=TwoWay}"
+                        Severity="{Binding MessageSeverity}" Title="{Binding MessageTitle}" Message="{Binding MessageText}" />
+            <ui:CardExpander Margin="0,0,0,8" IsExpanded="True" Header="Changed by PcWorkbench">
+                <ui:CardExpander.Style>
+                    <Style TargetType="ui:CardExpander" BasedOn="{StaticResource {x:Type ui:CardExpander}}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Changes.Count}" Value="0">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ui:CardExpander.Style>
+                <ItemsControl ItemsSource="{Binding Changes}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,3">
+                                <TextBlock Style="{StaticResource TextPrimary}" VerticalAlignment="Center">
+                                    <Run Text="{Binding DisplayName, Mode=OneWay}" FontWeight="SemiBold" />
+                                    <Run Text="{Binding From, Mode=OneWay}" /><Run Text=" → " /><Run Text="{Binding To, Mode=OneWay}" />
+                                    <Run Text="{Binding When, Mode=OneWay, StringFormat='  ({0:d MMM, HH:mm})'}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </TextBlock>
+                                <ui:Button HorizontalAlignment="Right" Content="Revert" IsEnabled="{Binding DataContext.IsElevated, ElementName=Root}"
+                                           Command="{Binding DataContext.RevertCommand, ElementName=Root}" CommandParameter="{Binding}">
+                                    <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowUndo24" /></ui:Button.Icon>
+                                </ui:Button>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ui:CardExpander>
+        </StackPanel>
+
+        <ui:ListView Grid.Row="2" ItemsSource="{Binding View}" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ui:ListView.ItemTemplate>
+                <DataTemplate>
+                    <Grid Margin="4,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="14" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Ellipse Width="8" Height="8" VerticalAlignment="Top" Margin="0,7,0,0" ToolTip="{Binding StateText}">
+                            <Ellipse.Style>
+                                <Style TargetType="Ellipse">
+                                    <Setter Property="Fill" Value="{DynamicResource TextFillColorDisabledBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsRunning}" Value="True">
+                                            <Setter Property="Fill" Value="#FF4CC26A" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Ellipse.Style>
+                        </Ellipse>
+                        <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                            <TextBlock Style="{StaticResource TextPrimary}" TextTrimming="CharacterEllipsis">
+                                <Run Text="{Binding DisplayName, Mode=OneWay}" FontWeight="SemiBold" />
+                                <Run Text="{Binding StateText, Mode=OneWay, StringFormat='  {0}'}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="12" />
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Opacity="0.8" Text="{Binding Description}" TextTrimming="CharacterEllipsis"
+                                       ToolTip="{Binding Description}" Visibility="{Binding Description, Converter={StaticResource NullToCollapsed}}" />
+                        </StackPanel>
+                        <ComboBox Grid.Column="2" Width="190" VerticalAlignment="Center" Margin="0,0,8,0"
+                                  ItemsSource="{Binding Modes}" DisplayMemberPath="Label" SelectedValuePath="Mode"
+                                  SelectedValue="{Binding SelectedMode}" IsEnabled="{Binding CanChangeMode}"
+                                  ToolTip="Start type: when Windows starts this service" />
+                        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                            <ui:Button ToolTip="Start" Margin="0,0,4,0" IsEnabled="{Binding CanStart}"
+                                       Command="{Binding DataContext.StartCommand, ElementName=Root}" CommandParameter="{Binding}">
+                                <ui:Button.Icon><ui:SymbolIcon Symbol="Play24" /></ui:Button.Icon>
+                            </ui:Button>
+                            <ui:Button ToolTip="Stop" Margin="0,0,4,0" IsEnabled="{Binding CanStop}"
+                                       Command="{Binding DataContext.StopCommand, ElementName=Root}" CommandParameter="{Binding}">
+                                <ui:Button.Icon><ui:SymbolIcon Symbol="Stop24" /></ui:Button.Icon>
+                            </ui:Button>
+                            <ui:Button ToolTip="Restart" IsEnabled="{Binding CanStop}"
+                                       Command="{Binding DataContext.RestartCommand, ElementName=Root}" CommandParameter="{Binding}">
+                                <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowClockwise24" /></ui:Button.Icon>
+                            </ui:Button>
+                        </StackPanel>
+                    </Grid>
+                </DataTemplate>
+            </ui:ListView.ItemTemplate>
+        </ui:ListView>
+    </Grid>
+</Page>

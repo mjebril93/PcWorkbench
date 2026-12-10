@@ -54,7 +54,7 @@
                         <ui:SymbolIcon Symbol="Temperature24" />
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
-                <ui:NavigationViewItemHeader Text="CLEAN UP" Margin="10,8,0,0" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                <ui:NavigationViewItemHeader Text="CLEAN UP" Height="22" Padding="0" Margin="10,4,0,0" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
                 <ui:NavigationViewItem Content="Junk cleaner" TargetPageType="{x:Type pages:CleanerPage}">
                     <ui:NavigationViewItem.Icon>
                         <ui:SymbolIcon Symbol="Broom24" />
@@ -70,7 +70,7 @@
                         <ui:SymbolIcon Symbol="DataPie24" />
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
-                <ui:NavigationViewItemHeader Text="CONTROL" Margin="10,8,0,0" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                <ui:NavigationViewItemHeader Text="CONTROL" Height="22" Padding="0" Margin="10,4,0,0" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
                 <ui:NavigationViewItem Content="Startup apps" TargetPageType="{x:Type pages:StartupPage}">
                     <ui:NavigationViewItem.Icon>
                         <ui:SymbolIcon Symbol="Rocket24" />
@@ -79,6 +79,11 @@
                 <ui:NavigationViewItem Content="Processes" TargetPageType="{x:Type pages:ProcessesPage}">
                     <ui:NavigationViewItem.Icon>
                         <ui:SymbolIcon Symbol="TaskListLtr24" />
+                    </ui:NavigationViewItem.Icon>
+                </ui:NavigationViewItem>
+                <ui:NavigationViewItem Content="Services" TargetPageType="{x:Type pages:ServicesPage}">
+                    <ui:NavigationViewItem.Icon>
+                        <ui:SymbolIcon Symbol="Settings24" />
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
                 <ui:NavigationViewItem Content="Installed apps" TargetPageType="{x:Type pages:AppsPage}">
@@ -96,7 +101,7 @@
                         <ui:SymbolIcon Symbol="LockOpen24" />
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
-                <ui:NavigationViewItemHeader Text="HARDWARE" Margin="10,8,0,0" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                <ui:NavigationViewItemHeader Text="HARDWARE" Height="22" Padding="0" Margin="10,4,0,0" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
                 <ui:NavigationViewItem Content="Drive health" TargetPageType="{x:Type pages:DriveHealthPage}">
                     <ui:NavigationViewItem.Icon>
                         <ui:SymbolIcon Symbol="Storage24" />

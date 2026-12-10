@@ -13,7 +13,7 @@ namespace PcWorkbench.App.Services;
 /// </summary>
 public static class InstanceChannel
 {
-    private static readonly string PipeName = "PcWorkbench-" + WindowsIdentity.GetCurrent().User!.Value;
+    private static readonly string PipeName = "PcWorkbench-" + WindowsIdentity.GetCurrent().User!.Value + App.InstanceSuffix;
 
     public static void Listen(Action<string[]> onCommand, CancellationToken stop)
     {
