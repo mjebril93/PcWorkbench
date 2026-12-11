@@ -1,0 +1,182 @@
+<Page x:Class="PcWorkbench.App.Views.Pages.CrashesPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      ScrollViewer.CanContentScroll="False"
+      Title="Crashes">
+    <Grid Margin="0,8,0,0">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Pinned header -->
+        <StackPanel Margin="0,0,14,8">
+            <Grid>
+                <StackPanel Margin="0,0,370,0">
+                    <TextBlock Style="{StaticResource PageTitle}" Text="Crashes" />
+                    <TextBlock Style="{StaticResource TextPrimary}" FontSize="14" Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding Headline}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,0,0">
+                    <ui:ProgressRing IsIndeterminate="True" Width="18" Height="18" Margin="0,0,10,0" VerticalAlignment="Center"
+                                     Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisible}}" />
+                    <ComboBox ItemsSource="{Binding Periods}" SelectedItem="{Binding Period}" Width="140" Margin="0,0,8,0" />
+                    <ui:Button Content="Reliability Monitor" Command="{Binding OpenReliabilityMonitorCommand}" Margin="0,0,8,0"
+                               ToolTip="Windows' own day-by-day history of crashes and problems" />
+                    <ui:Button Command="{Binding RefreshCommand}" ToolTip="Refresh" Padding="8">
+                        <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowClockwise24" /></ui:Button.Icon>
+                    </ui:Button>
+                </StackPanel>
+            </Grid>
+
+            <ItemsControl ItemsSource="{Binding Cards}" Margin="-4,12,-4,0">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <ui:Card Margin="4" Padding="14,10">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <ui:SymbolIcon Symbol="{Binding Icon}" FontSize="24" Margin="0,2,12,0" VerticalAlignment="Top">
+                                    <ui:SymbolIcon.Style>
+                                        <Style TargetType="ui:SymbolIcon">
+                                            <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsBad}" Value="True">
+                                                    <Setter Property="Foreground" Value="#FFE5484D" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ui:SymbolIcon.Style>
+                                </ui:SymbolIcon>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Style="{StaticResource TextPrimary}" FontSize="20" FontWeight="SemiBold" Text="{Binding Value}" />
+                                    <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Text="{Binding Text}" TextTrimming="CharacterEllipsis"
+                                               ToolTip="{Binding Text}" />
+                                </StackPanel>
+                            </Grid>
+                        </ui:Card>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <Border Margin="0,8,0,0" Padding="14,8" CornerRadius="6" Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
+                    Visibility="{Binding Note, Converter={StaticResource NullToCollapsed}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ui:SymbolIcon Symbol="Info24" FontSize="18" Margin="0,0,10,0" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Grid.Column="1" Style="{StaticResource TextSecondary}" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center"
+                               Text="{Binding Note}" />
+                    <ui:Button Grid.Column="2" Content="Get WinDbg (free)" Margin="12,0,0,0" Command="{Binding GetDebuggerCommand}"
+                               ToolTip="Opens WinDbg in the Microsoft Store"
+                               Visibility="{Binding ShowGetDebugger, Converter={StaticResource BoolToVisible}}" />
+                </Grid>
+            </Border>
+        </StackPanel>
+
+        <!-- Grouped crashes -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,14,16">
+                <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" Margin="2,8,0,0" TextWrapping="Wrap" Text="{Binding EmptyText}"
+                           Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisible}}" />
+                <ItemsControl ItemsSource="{Binding Groups}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Padding="16,12" Margin="0,0,0,8" CornerRadius="6" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="38" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <ui:SymbolIcon Symbol="{Binding Icon}" FontSize="22" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="0,2,0,0">
+                                        <ui:SymbolIcon.Style>
+                                            <Style TargetType="ui:SymbolIcon">
+                                                <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsSerious}" Value="True">
+                                                        <Setter Property="Foreground" Value="#FFE5484D" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </ui:SymbolIcon.Style>
+                                    </ui:SymbolIcon>
+
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Style="{StaticResource TextPrimary}" FontSize="15" FontWeight="SemiBold" Text="{Binding Title}" TextWrapping="Wrap" />
+                                        <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Margin="0,1,0,0" TextWrapping="Wrap">
+                                            <Run Text="{Binding Detail, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding LastText, Mode=OneWay}" />
+                                        </TextBlock>
+                                        <TextBlock Style="{StaticResource TextPrimary}" FontSize="13" Margin="0,8,0,0" TextWrapping="Wrap">
+                                            <Run Text="What it means: " FontWeight="SemiBold" /><Run Text="{Binding Meaning, Mode=OneWay}" />
+                                        </TextBlock>
+                                        <TextBlock Style="{StaticResource TextPrimary}" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap">
+                                            <Run Text="What to do: " FontWeight="SemiBold" /><Run Text="{Binding Advice, Mode=OneWay}" />
+                                        </TextBlock>
+                                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0"
+                                                    Visibility="{Binding AnalyzeStatus, Converter={StaticResource NullToCollapsed}}">
+                                            <ui:ProgressRing IsIndeterminate="True" Width="14" Height="14" Margin="0,0,8,0"
+                                                             Visibility="{Binding IsAnalyzing, Converter={StaticResource BoolToVisible}}" />
+                                            <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" TextWrapping="Wrap" Text="{Binding AnalyzeStatus}" />
+                                        </StackPanel>
+
+                                        <ItemsControl ItemsSource="{Binding Occurrences}" Margin="0,8,0,0"
+                                                      Visibility="{Binding IsExpanded, Converter={StaticResource BoolToVisible}}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Margin="0,1" Text="{Binding}" TextTrimming="CharacterEllipsis" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Text="{Binding MoreText}"
+                                                   Visibility="{Binding IsExpanded, Converter={StaticResource BoolToVisible}}" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Top" MinWidth="130">
+                                        <ui:Button Content="Drivers" HorizontalAlignment="Stretch" Margin="0,0,0,6" ToolTip="{Binding DriverTip}"
+                                                   Visibility="{Binding HasDriver, Converter={StaticResource BoolToVisible}}"
+                                                   Command="{Binding DataContext.OpenDriversCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                   CommandParameter="{Binding}">
+                                            <ui:Button.Icon><ui:SymbolIcon Symbol="DeveloperBoard24" /></ui:Button.Icon>
+                                        </ui:Button>
+                                        <ui:Button Content="Find the cause" HorizontalAlignment="Stretch" Margin="0,0,0,6"
+                                                   ToolTip="Reads the crash dump with the Windows debugger to name the driver (needs administrator and WinDbg)"
+                                                   ToolTipService.ShowOnDisabled="True"
+                                                   IsEnabled="{Binding DataContext.IsElevated, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                   Visibility="{Binding HasDump, Converter={StaticResource BoolToVisible}}"
+                                                   Command="{Binding DataContext.FindCauseCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                   CommandParameter="{Binding}">
+                                            <ui:Button.Icon><ui:SymbolIcon Symbol="Search24" /></ui:Button.Icon>
+                                        </ui:Button>
+                                        <ui:Button HorizontalAlignment="Stretch" Appearance="Transparent"
+                                                   Command="{Binding DataContext.ToggleDetailsCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                   CommandParameter="{Binding}">
+                                            <ui:Button.Style>
+                                                <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                                                    <Setter Property="Content" Value="Show each time" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsExpanded}" Value="True">
+                                                            <Setter Property="Content" Value="Hide" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </ui:Button.Style>
+                                        </ui:Button>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>

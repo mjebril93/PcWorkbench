@@ -52,7 +52,7 @@
                 <StackPanel Margin="0,0,16,0">
                     <TextBlock Style="{StaticResource PageTitle}" Text="Sentinel" />
                     <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap"
-                               Text="Notices when something adds itself to startup, installs a service or scheduled task, adds a right-click entry, edits the hosts file or adds a Defender exclusion. Changes you make in PcWorkbench aren't reported." />
+                               Text="Notices when something adds itself to startup, installs a service or scheduled task, adds a right-click entry, edits the hosts file or adds a Defender exclusion, and keeps a record of blue screens. Changes you make in PcWorkbench aren't reported." />
                 </StackPanel>
                 <ui:Button Content="Check now" Command="{Binding CheckNowCommand}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,0,0">
                     <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowSync24" /></ui:Button.Icon>

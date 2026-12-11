@@ -46,10 +46,11 @@ public sealed class SentinelChangeItem(SentinelChange change)
         WatchKind.Hosts => SymbolRegular.Globe24,
         WatchKind.DefenderExclusion => SymbolRegular.ShieldError24,
         WatchKind.Privacy => SymbolRegular.Eye24,
+        WatchKind.Crash => SymbolRegular.ErrorCircle24,
         _ => SymbolRegular.Info24,
     };
 
-    public bool IsWarning => Change.Kind is WatchKind.DefenderExclusion or WatchKind.Hosts && Change.Type != ChangeType.Removed;
+    public bool IsWarning => Change.Kind is WatchKind.DefenderExclusion or WatchKind.Hosts or WatchKind.Crash && Change.Type != ChangeType.Removed;
 
     public string? ReviewLabel => Change.Type == ChangeType.Removed && Change.Kind != WatchKind.Hosts ? null : Change.Kind switch
     {
@@ -61,6 +62,7 @@ public sealed class SentinelChangeItem(SentinelChange change)
         WatchKind.Hosts => "Show file",
         WatchKind.DefenderExclusion => "Windows Security",
         WatchKind.Privacy => "Privacy radar",
+        WatchKind.Crash => "Crashes",
         _ => null,
     };
 
@@ -237,6 +239,9 @@ public partial class SentinelViewModel : ObservableObject
             case WatchKind.Privacy:
                 app.ShowMainWindow(typeof(PrivacyPage));
                 _services.GetRequiredService<PrivacyViewModel>().Search = name;
+                break;
+            case WatchKind.Crash:
+                app.ShowMainWindow(typeof(CrashesPage));
                 break;
             case WatchKind.DefenderExclusion:
                 Process.Start(new ProcessStartInfo("windowsdefender://threatsettings") { UseShellExecute = true });

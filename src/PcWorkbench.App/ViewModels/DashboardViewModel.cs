@@ -1,6 +1,9 @@
 using System.Collections.ObjectModel;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using PcWorkbench.App.Services;
+using PcWorkbench.Core.Crashes;
 using System.Windows;
 using PcWorkbench.Core.Common;
 using PcWorkbench.Core.Hardware;
@@ -14,6 +17,7 @@ public partial class DashboardViewModel : ObservableObject
 {
     private readonly ISystemInfoService _systemInfo;
     private readonly IHardwareMonitorService _monitor;
+    private readonly CrashService _crashes;
     private bool _active;
     private readonly DispatcherTimer _timer;
     private SystemSnapshot? _snapshot;
@@ -34,13 +38,17 @@ public partial class DashboardViewModel : ObservableObject
     [ObservableProperty] private string _cpuTemp = "…";
     [ObservableProperty] private string _gpuTemp = "…";
     [ObservableProperty] private string _loads = "";
+    /// <summary>Shown only after a blue screen, sudden restart or graphics reset this week.</summary>
+    [ObservableProperty] private string? _crashNote;
 
     public ObservableCollection<DriveItem> Drives { get; } = [];
 
-    public DashboardViewModel(ISystemInfoService systemInfo, IHardwareMonitorService monitor)
+    public DashboardViewModel(ISystemInfoService systemInfo, IHardwareMonitorService monitor, CrashService crashes)
     {
         _systemInfo = systemInfo;
         _monitor = monitor;
+        _crashes = crashes;
+        _crashes.Updated += (_, _) => Application.Current?.Dispatcher.BeginInvoke(UpdateCrashNote);
         _monitor.Updated += (_, s) => Application.Current?.Dispatcher.InvokeAsync(() => { if (_active) ApplyTemps(s.Headline); });
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         _timer.Tick += async (_, _) => await RefreshAsync();
@@ -61,7 +69,19 @@ public partial class DashboardViewModel : ObservableObject
             IsLoading = false;
         }
         _timer.Start();
+        _ = _crashes.RefreshAsync();
     }
+
+    private void UpdateCrashNote()
+    {
+        var week = _crashes.Since(DateTime.Now.AddDays(-7));
+        CrashNote = week.Any(r => r.Kind is CrashKind.BlueScreen or CrashKind.SuddenRestart or CrashKind.GraphicsReset)
+            ? CrashExplainer.Summarize(week, "this week", _crashes.GraphicsDriver).Headline
+            : null;
+    }
+
+    [RelayCommand]
+    private static void OpenCrashes() => ((App)Application.Current).ShowMainWindow(typeof(Views.Pages.CrashesPage));
 
     public void Deactivate()
     {

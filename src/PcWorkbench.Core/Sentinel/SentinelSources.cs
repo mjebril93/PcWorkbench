@@ -23,6 +23,7 @@ public sealed class SentinelSources(IStartupManager startup, IServicesManager se
         new(WatchKind.Hosts, Try(Hosts)),
         new(WatchKind.DefenderExclusion, Try(DefenderExclusions)),
         new(WatchKind.Privacy, Try(Privacy)),
+        new(WatchKind.Crash, Try(BlueScreens)),
     ];
 
     private static IReadOnlyList<WatchedItem>? Try(Func<IEnumerable<WatchedItem>> read)
@@ -82,6 +83,14 @@ public sealed class SentinelSources(IStartupManager startup, IServicesManager se
     /// <summary>Each app that has ever used the microphone, camera or location. Only new apps are news, not each use.</summary>
     private static IEnumerable<WatchedItem> Privacy() =>
         Core.Privacy.PrivacyRadar.Read().Select(u => new WatchedItem(WatchKind.Privacy, u.Key, u.AppName, u.Path ?? ""));
+
+    /// <summary>Each blue screen in the event log, so a new one shows in Sentinel's history.</summary>
+    private static IEnumerable<WatchedItem> BlueScreens() =>
+        Core.Crashes.CrashReader.ReadBlueScreens(DateTime.MinValue).Select(r =>
+        {
+            var stop = Core.Crashes.StopCodes.Lookup(r.StopCode ?? 0);
+            return new WatchedItem(WatchKind.Crash, r.ReportId ?? r.Time.ToString("o"), $"{stop.Name} ({r.Time:d MMM yyyy HH:mm})", stop.Meaning);
+        });
 
     public static string HostsPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "drivers", "etc", "hosts");
 

@@ -11,6 +11,7 @@ public static class WatchKind
     public const string Hosts = "Hosts";
     public const string DefenderExclusion = "DefenderExclusion";
     public const string Privacy = "Privacy";
+    public const string Crash = "Crash";
 
     public static string Label(string kind) => kind switch
     {
@@ -22,6 +23,7 @@ public static class WatchKind
         Hosts => "hosts file entry",
         DefenderExclusion => "Defender exclusion",
         Privacy => "microphone, camera or location use",
+        Crash => "blue screen",
         _ => kind,
     };
 }
@@ -43,7 +45,9 @@ public sealed record SentinelChange
     public string? OldDetail { get; init; }
     public bool Acknowledged { get; init; }
 
-    public string Title => Kind == WatchKind.Privacy ? PrivacyTitle : Type switch
+    public string Title => Kind == WatchKind.Privacy ? PrivacyTitle
+        : Kind == WatchKind.Crash ? (Type == ChangeType.Removed ? "Old blue screen record cleared" : "Blue screen")
+        : Type switch
     {
         ChangeType.Added => Kind == WatchKind.App ? "App installed" : $"New {WatchKind.Label(Kind)}",
         ChangeType.Removed => Kind == WatchKind.App ? "App removed" : $"{Capital(WatchKind.Label(Kind))} removed",
@@ -51,9 +55,10 @@ public sealed record SentinelChange
         _ => $"{Capital(WatchKind.Label(Kind))} changed",
     };
 
-    /// <summary>Changes worth a pop-up: new ways to auto-run, and anything touching security.</summary>
-    public bool IsNotable => Type != ChangeType.Removed && Kind != WatchKind.App
-                             || Kind is WatchKind.DefenderExclusion or WatchKind.Hosts;
+    /// <summary>Changes worth a pop-up: new ways to auto-run, and anything touching security. Blue screens get their own
+    /// notification from the crash watcher.</summary>
+    public bool IsNotable => Kind != WatchKind.Crash && (Type != ChangeType.Removed && Kind != WatchKind.App
+                             || Kind is WatchKind.DefenderExclusion or WatchKind.Hosts);
 
     /// <summary>Key is "&lt;capability&gt;|&lt;app key&gt;" (see PrivacyRadar).</summary>
     private string PrivacyTitle

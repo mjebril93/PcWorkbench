@@ -104,6 +104,10 @@ public partial class App : Application
                 services.AddSingleton<CoolingWatcher>();
                 services.AddSingleton<CoolingViewModel>();
                 services.AddSingleton<PrivacyViewModel>();
+                services.AddSingleton<CrashService>();
+                services.AddSingleton<CrashWatcher>();
+                services.AddSingleton<CrashesViewModel>();
+                services.AddSingleton<CrashesPage>();
                 services.AddSingleton<PrivacyPage>();
                 services.AddSingleton(_ => new TweakEngine());
                 services.AddSingleton(_ => new SelfInstaller());
@@ -207,6 +211,9 @@ public partial class App : Application
         var cooling = _host.Services.GetRequiredService<CoolingWatcher>();
         cooling.ShowRequested += (_, _) => ShowMainWindow(typeof(MonitorPage));
         cooling.Start();
+        var crashWatcher = _host.Services.GetRequiredService<CrashWatcher>();
+        crashWatcher.ShowRequested += (_, _) => ShowMainWindow(typeof(CrashesPage));
+        crashWatcher.Start();
         _host.Services.GetRequiredService<MouseService>().Start();
 
         var window = _host.Services.GetRequiredService<MainWindow>();
@@ -368,6 +375,7 @@ public partial class App : Application
             _host.Services.GetService<SentinelWatcher>()?.Dispose();
             _host.Services.GetService<TimelineRecorder>()?.Dispose();
             _host.Services.GetService<CoolingWatcher>()?.Dispose();
+            _host.Services.GetService<CrashWatcher>()?.Dispose();
             _host.Services.GetService<MouseService>()?.Dispose();
             await _host.StopAsync(TimeSpan.FromSeconds(2));
             _host.Dispose();

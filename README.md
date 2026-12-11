@@ -13,6 +13,7 @@ Built with C# / WPF on .NET 10.
 - **Hardware monitor:** CPU/GPU temperatures, load, clocks, fans and power, with 60-second graphs and min/max
 - **Cooling health:** learns how much your CPU and graphics card heat up under load and warns when that grows over the weeks (dust, dried thermal paste, a tired fan). Compares the rise above idle, so a warm room doesn't trigger it
 - **Timeline:** records temps, load and the busiest programs every minute for 7 days, so you can see why the PC was slow at a given time
+- **Crashes:** explains blue screens, sudden restarts, graphics driver resets and app crashes in plain words, e.g. "3 blue screens this week, all caused by the NVIDIA graphics driver (nvlddmkm.sys)", with what it means, what to do and a link to Drivers. Repeats are grouped ("Steam crashed 4 times, always in steamclient64.dll"), Windows' stability score is shown, and a notification names the likely cause after a new blue screen. As administrator, with the free Windows debugger (WinDbg) installed, "Find the cause" reads the crash dump to name the exact driver
 - **Tray alerts:** temperature icon in the tray and notifications when CPU, GPU or drives get too hot
 - **Drive health, Battery, Network/Wi-Fi** pages
 
@@ -32,7 +33,7 @@ Built with C# / WPF on .NET 10.
 - **File unlocker:** shows which program is locking a file and can close it or delete the file at next restart
 - **Right-click menu manager:** hide clutter that apps add to Explorer's context menu
 - **Mouse:** button remapping, macros and per-app profiles (from MouseMaster)
-- **Command bar:** press **Alt+Shift+Space** anywhere and type things like `temps`, `kill chrome`, `flush dns` or `what happened at 3pm`
+- **Command bar:** press **Alt+Shift+Space** anywhere and type things like `temps`, `kill chrome`, `flush dns`, `what happened at 3pm` or `why did my pc crash`
 
 ## Screenshots
 

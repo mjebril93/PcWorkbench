@@ -38,5 +38,8 @@ public sealed class AppSettings
     /// <summary>When the "cooling getting worse" notification was last shown (at most weekly).</summary>
     public DateTime? CoolingAlertShown { get; set; }
 
+    /// <summary>Time of the newest blue screen already notified about, so each one is reported once.</summary>
+    public DateTime? BlueScreenSeen { get; set; }
+
     public AppSettings Clone() => (AppSettings)MemberwiseClone();
 }

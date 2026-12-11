@@ -40,6 +40,7 @@ public partial class CommandBarViewModel : ObservableObject
         new("Disk usage", typeof(DiskUsagePage), SymbolRegular.DataPie24, ["space", "disk space", "storage", "big files", "folder sizes"]),
         new("Startup apps", typeof(StartupPage), SymbolRegular.Rocket24, ["startup", "boot", "sign-in apps"]),
         new("Timeline", typeof(TimelinePage), SymbolRegular.History24, ["history", "what happened", "why was it slow", "busy moments"]),
+        new("Crashes", typeof(CrashesPage), SymbolRegular.ErrorCircle24, ["crash", "blue screen", "bsod", "stop code", "minidump", "reliability", "app crashed", "freeze"]),
         new("Mouse", typeof(MousePage), SymbolRegular.CursorClick24, ["mouse", "pointer speed", "remap buttons", "macros", "mouse profile", "dpi", "scroll speed", "double click"]),
         new("Privacy & tweaks", typeof(TweaksPage), SymbolRegular.ShieldKeyhole24, ["privacy", "tweaks", "telemetry", "bing", "ads", "classic menu", "file extensions", "mouse acceleration"]),
         new("Sentinel", typeof(SentinelPage), SymbolRegular.ShieldCheckmark24, ["changes", "what changed", "watcher", "new startup"]),
@@ -110,6 +111,7 @@ public partial class CommandBarViewModel : ObservableObject
             var internet = Safe(() => net.IsConnectedToInternet());
             var wifi = Safe(() => _services.GetRequiredService<IWifiService>().GetStatus(scan: false));
             var batteries = Safe(() => _services.GetRequiredService<IBatteryService>().GetBatteries()) ?? [];
+            _ = _services.GetRequiredService<PcWorkbench.App.Services.CrashService>().RefreshAsync();
             Application.Current.Dispatcher.Invoke(() =>
             {
                 _system = system;
@@ -340,6 +342,7 @@ public partial class CommandBarViewModel : ObservableObject
             new("What changed", ["sentinel", "changes", "anything new", "new startup"], SentinelAnswer),
             new("Cooling health", ["dust", "cooling", "thermal paste", "fans dirty", "overheating"], CoolingAnswer),
             new("Mic and camera", ["who used my mic", "who used my camera", "mic", "camera", "webcam", "location used"], PrivacyAnswer),
+            new("Why did my PC crash", ["crash", "crashes", "crashed", "blue screen", "bsod", "why did it restart", "stability"], CrashAnswer),
         ];
         foreach (var a in answers)
         {
@@ -529,6 +532,23 @@ public partial class CommandBarViewModel : ObservableObject
         }
 
         static string Cap(string s) => char.ToUpperInvariant(s[0]) + s[1..];
+    }
+
+    private IEnumerable<CommandItem> CrashAnswer()
+    {
+        var crashes = _services.GetRequiredService<PcWorkbench.App.Services.CrashService>();
+        if (!crashes.HasData)
+        {
+            yield return Info("Crashes: reading Windows' crash records…", "Open the Crashes page for the full story", SymbolRegular.ErrorCircle24, typeof(CrashesPage));
+            yield break;
+        }
+        var week = crashes.Since(DateTime.Now.AddDays(-7));
+        var summary = PcWorkbench.Core.Crashes.CrashExplainer.Summarize(week, "this week", crashes.GraphicsDriver);
+        var groups = PcWorkbench.Core.Crashes.CrashExplainer.Group(week, crashes.GraphicsDriver);
+        yield return Info(summary.Headline.TrimEnd('.'), groups.Count == 0 && crashes.Stability is { } s ? $"Stability {s.Now:0.#}/10 ({s.Label})" : groups.FirstOrDefault()?.Advice,
+            SymbolRegular.ErrorCircle24, typeof(CrashesPage));
+        foreach (var g in groups.Take(2))
+            yield return Info(g.Title, g.Detail, SymbolRegular.ErrorCircle24, typeof(CrashesPage));
     }
 
     private IEnumerable<CommandItem> BatteryAnswer()
