@@ -1,0 +1,184 @@
+<Page x:Class="PcWorkbench.App.Views.Pages.ConnectionsPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      ScrollViewer.CanContentScroll="False"
+      Title="Who's my PC talking to">
+    <Page.Resources>
+        <Style x:Key="NewTag" TargetType="Border">
+            <Setter Property="Background" Value="#33F5A623" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="6,0" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </Page.Resources>
+    <Grid Margin="0,8,0,0">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Pinned header -->
+        <StackPanel Margin="0,0,14,8">
+            <Grid>
+                <StackPanel Margin="0,0,220,0">
+                    <TextBlock Style="{StaticResource PageTitle}" Text="Who's my PC talking to" />
+                    <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding Summary}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,0,0">
+                    <ui:TextBox PlaceholderText="Search apps or places" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Width="170" Margin="0,0,8,0" />
+                    <ui:Button Command="{Binding RefreshCommand}" ToolTip="Refresh" Padding="8">
+                        <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowClockwise24" /></ui:Button.Icon>
+                    </ui:Button>
+                </StackPanel>
+            </Grid>
+
+            <UniformGrid Columns="4" Margin="-4,12,-4,0">
+                <ui:Card Margin="4" Padding="14,10">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource StatValue}" Text="{Binding AppsCount}" />
+                        <TextBlock Style="{StaticResource StatLabel}" Text="{Binding AppsText}" />
+                    </StackPanel>
+                </ui:Card>
+                <ui:Card Margin="4" Padding="14,10">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource StatValue}" Text="{Binding CountriesCount}" />
+                        <TextBlock Style="{StaticResource StatLabel}" Text="{Binding CountriesText}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </ui:Card>
+                <ui:Card Margin="4" Padding="14,10">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource StatValue}" Text="{Binding DataCount}" />
+                        <TextBlock Style="{StaticResource StatLabel}" Text="{Binding DataText}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </ui:Card>
+                <ui:Card Margin="4" Padding="14,10">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource StatValue}" Text="{Binding NewCount}" />
+                        <TextBlock Style="{StaticResource StatLabel}" Text="{Binding NewText}" />
+                    </StackPanel>
+                </ui:Card>
+            </UniformGrid>
+
+            <Border Margin="0,8,0,0" Padding="14,8" CornerRadius="6" Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
+                    Visibility="{Binding Note, Converter={StaticResource NullToCollapsed}}">
+                <StackPanel Orientation="Horizontal">
+                    <ui:SymbolIcon Symbol="Info24" FontSize="18" Margin="0,0,10,0" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Note}" />
+                </StackPanel>
+            </Border>
+            <TextBlock Style="{StaticResource TextPrimary}" FontSize="13" Margin="2,8,0,0" TextWrapping="Wrap" Text="{Binding Status}"
+                       Visibility="{Binding Status, Converter={StaticResource NullToCollapsed}}" />
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,14,16">
+                <!-- Blocked apps (they can't connect, so they'd otherwise never show up) -->
+                <ItemsControl ItemsSource="{Binding Blocked}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Padding="14,8" Margin="0,0,0,6" CornerRadius="6" Background="#22E5484D">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="34" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <ui:SymbolIcon Symbol="ShieldProhibited24" FontSize="20" VerticalAlignment="Center" Foreground="#FFE5484D" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Style="{StaticResource TextPrimary}" FontSize="14">
+                                            <Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="  is blocked from the internet by PcWorkbench" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        </TextBlock>
+                                        <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Text="{Binding Path}" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <ui:Button Grid.Column="2" Content="Unblock" Margin="12,0,0,0"
+                                               IsEnabled="{Binding DataContext.IsElevated, RelativeSource={RelativeSource AncestorType=Page}}"
+                                               ToolTip="Let it use the internet again"
+                                               Command="{Binding DataContext.UnblockCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                               CommandParameter="{Binding}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" Margin="2,8,0,0" Text="No apps match."
+                           Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisible}}" />
+
+                <ItemsControl ItemsSource="{Binding Apps}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Padding="14,10" Margin="0,0,0,8" CornerRadius="6" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Style="{StaticResource TextPrimary}" FontSize="15" FontWeight="SemiBold" Text="{Binding Name}" />
+                                                <Border Style="{StaticResource NewTag}" Margin="8,0,0,0" Visibility="{Binding HasNew, Converter={StaticResource BoolToVisible}}">
+                                                    <TextBlock Text="New place" FontSize="11" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                                </Border>
+                                            </StackPanel>
+                                            <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Style="{StaticResource TextPrimary}" FontSize="13" VerticalAlignment="Center" Margin="12,0,0,0"
+                                                   Text="{Binding Amount}" />
+                                        <ui:Button Grid.Column="2" Margin="10,0,0,0" Padding="6" Appearance="Transparent" ToolTip="Open file location"
+                                                   VerticalAlignment="Center"
+                                                   Command="{Binding DataContext.OpenLocationCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                   CommandParameter="{Binding}">
+                                            <ui:Button.Icon><ui:SymbolIcon Symbol="FolderOpen24" /></ui:Button.Icon>
+                                        </ui:Button>
+                                        <!-- A wrapper carries the tooltip, so it still shows when the button is greyed out -->
+                                        <Border Grid.Column="3" Margin="6,0,0,0" Background="Transparent" ToolTip="{Binding BlockTooltip}" ToolTipService.ShowOnDisabled="True"
+                                                VerticalAlignment="Center">
+                                            <ui:Button Content="Block" IsEnabled="{Binding CanBlock}"
+                                                       Command="{Binding DataContext.BlockCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                       CommandParameter="{Binding}" />
+                                        </Border>
+                                    </Grid>
+
+                                    <ItemsControl ItemsSource="{Binding Places}" Margin="0,8,0,0">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,2" Background="Transparent" ToolTip="{Binding Tooltip}">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="200" />
+                                                        <ColumnDefinition Width="170" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border Style="{StaticResource NewTag}" Visibility="{Binding IsNew, Converter={StaticResource BoolToVisible}}">
+                                                        <TextBlock Text="New" FontSize="11" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                                    </Border>
+                                                    <TextBlock Grid.Column="1" Style="{StaticResource TextPrimary}" FontSize="13" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Grid.Column="2" Style="{StaticResource TextSecondary}" FontSize="13" Text="{Binding Where}" TextTrimming="CharacterEllipsis" Margin="8,0,0,0" />
+                                                    <TextBlock Grid.Column="3" Style="{StaticResource TextSecondary}" FontSize="13" Text="{Binding Amount}" HorizontalAlignment="Right" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <ui:Button Content="{Binding MorePlaces}" Appearance="Transparent" Padding="0,4" Margin="0,2,0,0" FontSize="12"
+                                               Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                                               Visibility="{Binding MorePlaces, Converter={StaticResource NullToCollapsed}}"
+                                               Command="{Binding DataContext.ToggleMoreCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                               CommandParameter="{Binding}" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock Style="{StaticResource TextSecondary}" FontSize="11" Margin="2,10,0,0" TextWrapping="Wrap"
+                           Text="Countries: IP to Country Lite by DB-IP.com (CC BY 4.0). A country shows where a server is, not always who runs it. Names come from what your apps looked up; hover a place for its addresses and ports." />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>

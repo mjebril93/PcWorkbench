@@ -35,6 +35,7 @@ public partial class CommandBarViewModel : ObservableObject
         new("Dashboard", typeof(DashboardPage), SymbolRegular.Home24, ["home", "overview", "system info"]),
         new("Hardware monitor", typeof(MonitorPage), SymbolRegular.Temperature24, ["temps", "temperature", "sensors", "fans"]),
         new("Privacy radar", typeof(PrivacyPage), SymbolRegular.Eye24, ["privacy", "microphone", "mic", "camera", "webcam", "location", "spy"]),
+        new("Connections", typeof(ConnectionsPage), SymbolRegular.Globe24, ["who's my pc talking to", "connections", "firewall", "block app", "bandwidth", "data usage", "countries", "servers"]),
         new("Junk cleaner", typeof(CleanerPage), SymbolRegular.Broom24, ["clean", "junk", "temp files", "cache"]),
         new("Registry cleaner", typeof(RegistryCleanerPage), SymbolRegular.Wrench24, ["registry"]),
         new("Disk usage", typeof(DiskUsagePage), SymbolRegular.DataPie24, ["space", "disk space", "storage", "big files", "folder sizes"]),
@@ -449,6 +450,7 @@ public partial class CommandBarViewModel : ObservableObject
             new("What changed", ["sentinel", "changes", "anything new", "new startup"], SentinelAnswer),
             new("Cooling health", ["dust", "cooling", "thermal paste", "fans dirty", "overheating"], CoolingAnswer),
             new("Mic and camera", ["who used my mic", "who used my camera", "mic", "camera", "webcam", "location used"], PrivacyAnswer),
+            new("Who's using the internet", ["what's using my internet", "whats using my internet", "who is using my internet", "using my internet", "who's my pc talking to", "using data", "bandwidth"], ConnectionsAnswer),
             new("Why did my PC crash", ["crash", "crashes", "crashed", "blue screen", "bsod", "why did it restart", "stability"], CrashAnswer),
         ];
         foreach (var a in answers)
@@ -639,6 +641,29 @@ public partial class CommandBarViewModel : ObservableObject
         }
 
         static string Cap(string s) => char.ToUpperInvariant(s[0]) + s[1..];
+    }
+
+    private IEnumerable<CommandItem> ConnectionsAnswer()
+    {
+        var service = _services.GetRequiredService<PcWorkbench.App.Services.ConnectionService>();
+        var apps = service.ReadRecent().Where(a => a.Places.Any(p => !p.IsLocal)).ToList();
+        if (apps.Count == 0)
+        {
+            yield return Info("Nothing is talking to the internet right now", null, SymbolRegular.Globe24, typeof(ConnectionsPage));
+            yield break;
+        }
+        bool counting = service.IsCounting;
+        yield return Info($"{apps.Count} app{(apps.Count == 1 ? " is" : "s are")} online right now",
+            counting ? "Busiest first, counted since you opened the Connections page" : "Most connections first. Run as administrator to see data amounts",
+            SymbolRegular.Globe24, typeof(ConnectionsPage));
+        foreach (var a in apps.Take(3))
+        {
+            var places = a.Places.Where(p => !p.IsLocal).Take(3).Select(p => p.Domain ?? p.Display);
+            string amount = counting ? $"↑ {PcWorkbench.Core.Common.ByteSize.Format(a.Sent)} ↓ {PcWorkbench.Core.Common.ByteSize.Format(a.Received)}  ·  "
+                : $"{a.Connections} connection{(a.Connections == 1 ? "" : "s")}  ·  ";
+            yield return Info(PcWorkbench.Core.Privacy.PrivacyRadar.TidyExeName(System.IO.Path.GetFileNameWithoutExtension(a.Name)),
+                amount + string.Join(", ", places), SymbolRegular.Globe24, typeof(ConnectionsPage));
+        }
     }
 
     private IEnumerable<CommandItem> CrashAnswer()

@@ -104,11 +104,14 @@ public partial class App : Application
                 services.AddSingleton<CoolingWatcher>();
                 services.AddSingleton<CoolingViewModel>();
                 services.AddSingleton<PrivacyViewModel>();
+                services.AddSingleton<ConnectionService>();
+                services.AddSingleton<ConnectionsViewModel>();
                 services.AddSingleton<CrashService>();
                 services.AddSingleton<CrashWatcher>();
                 services.AddSingleton<CrashesViewModel>();
                 services.AddSingleton<CrashesPage>();
                 services.AddSingleton<PrivacyPage>();
+                services.AddSingleton<ConnectionsPage>();
                 services.AddSingleton(_ => new TweakEngine());
                 services.AddSingleton(_ => new SelfInstaller());
                 services.AddSingleton<InstallViewModel>();
@@ -376,6 +379,7 @@ public partial class App : Application
             _host.Services.GetService<TimelineRecorder>()?.Dispose();
             _host.Services.GetService<CoolingWatcher>()?.Dispose();
             _host.Services.GetService<CrashWatcher>()?.Dispose();
+            _host.Services.GetService<ConnectionService>()?.Dispose();
             _host.Services.GetService<MouseService>()?.Dispose();
             await _host.StopAsync(TimeSpan.FromSeconds(2));
             _host.Dispose();

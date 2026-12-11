@@ -29,6 +29,7 @@ Built with C# / WPF on .NET 10.
 - **Installed apps, App updates (winget), Drivers (Windows Update)**
 - **Privacy & tweaks:** reversible switches for telemetry, Start menu ads, Bing search, Copilot and more
 - **Privacy radar:** which apps used your microphone, camera and location, and when, with anything using them right now on top
+- **Connections (Who's my PC talking to):** which apps are talking to which websites and servers, in which countries, with a "New" tag when an app reaches a place it never has before. As administrator it also shows how much data each app sends and receives, and can block an app from the internet with a Windows Firewall rule (and unblock it). Country data: IP to Country Lite by [DB-IP](https://db-ip.com) (CC BY 4.0), built into the app
 - **Sentinel:** notices when something adds itself to startup, installs a service, schedules a task, changes the hosts file, or a new app uses your mic, camera or location
 - **File unlocker:** shows which program is locking a file and can close it or delete the file at next restart
 - **Right-click menu manager:** hide clutter that apps add to Explorer's context menu
