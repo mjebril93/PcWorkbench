@@ -1,0 +1,76 @@
+# PcWorkbench
+
+An all-in-one Windows PC maintenance and monitoring app: junk cleaning, live hardware temperatures, startup and service control, app and driver updates, repair tools, and more, in one Windows 11–style window.
+
+Built with C# / WPF on .NET 10.
+
+## Features
+
+**Monitor**
+- **Dashboard:** system overview, live memory, drives, temperatures, quick actions and one-click repair tools
+- **Hardware monitor:** CPU/GPU temperatures, load, clocks, fans and power, with 60-second graphs and min/max
+- **Timeline:** records temps, load and the busiest programs every minute for 7 days, so you can see why the PC was slow at a given time
+- **Tray alerts:** temperature icon in the tray and notifications when CPU, GPU or drives get too hot
+- **Drive health, Battery, Network/Wi-Fi** pages
+
+**Clean up**
+- **Junk cleaner:** temp files, browser caches (never logins, cookies or history), Windows Update leftovers, crash dumps, Recycle Bin. Shows a preview first, deletes only inside known junk folders, never follows links, and can make a restore point before cleaning
+- **Registry cleaner:** conservative checks only, with a `.reg` backup and one-click undo for every fix
+- **Disk usage:** largest folders and files on any drive
+
+**Control**
+- **Startup apps:** switch sign-in programs on/off, staying in sync with Task Manager
+- **Services:** start/stop and start-type changes, with core Windows services locked and a revert list
+- **Processes:** live list with End task
+- **Installed apps, App updates (winget), Drivers (Windows Update)**
+- **Privacy & tweaks:** reversible switches for telemetry, Start menu ads, Bing search, Copilot and more
+- **Sentinel:** notices when something adds itself to startup, installs a service, schedules a task or changes the hosts file
+- **File unlocker:** shows which program is locking a file and can close it or delete the file at next restart
+- **Right-click menu manager:** hide clutter that apps add to Explorer's context menu
+- **Mouse:** button remapping, macros and per-app profiles (from MouseMaster)
+- **Command bar:** press **Alt+Shift+Space** anywhere and type things like `temps`, `kill chrome`, `flush dns` or `what happened at 3pm`
+
+## Requirements
+
+- Windows 11 (x64). Windows 10 should work but hasn't been tested
+- Administrator rights for the full feature set (sensors, system cleaning, services, drivers). The app runs without admin too, with those parts greyed out
+- **Optional:** the free [PawnIO](https://pawnio.eu) driver, needed to read CPU and motherboard temperatures, fans and voltages
+
+## Download and run
+
+Build the single-file exe (includes .NET, nothing else to install):
+
+```powershell
+dotnet publish src\PcWorkbench.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+```
+
+Then run `publish\PcWorkbench.exe`. To keep it, open **Settings → About & install → Install on this PC**: it adds Start menu and desktop shortcuts and an entry in Settings → Apps, and needs no admin.
+
+## Build from source
+
+Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download).
+
+```powershell
+dotnet build
+dotnet test
+dotnet run --project src\PcWorkbench.App
+```
+
+Useful launch options: `--page Startup` (open on a page), `--tray` (start hidden in the tray), `--command "kill chrome"` (run a command-bar query).
+
+## Project layout
+
+```
+src/PcWorkbench.App/     WPF app: pages, view models, tray, command bar
+src/PcWorkbench.Core/    Windows services and logic, no UI
+src/PcWorkbench.Mouse/   mouse remapping, macros and profiles
+tests/                   xUnit tests for Core and Mouse
+```
+
+## Safety
+
+PcWorkbench changes real system settings, so it is built to be cautious: everything that deletes or ends something asks first, changes are reversible where Windows allows it (startup entries, services, tweaks, registry fixes, context-menu entries), and core Windows services and processes are protected. Still, use it at your own risk and keep backups of anything important.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
