@@ -28,7 +28,7 @@ docs/                    IDEAS.md, README screenshots
 
 1. Logic in `PcWorkbench.Core/<Feature>/`, with tests in `tests/PcWorkbench.Core.Tests/`.
 2. View model in `ViewModels/`, page in `Views/Pages/`. Register both as singletons in `App.xaml.cs`.
-3. Menu item in `Views/MainWindow.xaml` under the right group (CLEAN UP, CONTROL, HARDWARE), and a page name for `--page` in `MainWindow_PageType`.
+3. Menu item in `Views/MainWindow.xaml` under the right group (CLEAN UP, CONTROL, HARDWARE), and a page name for `--page` in `MainWindow.PageType` (Views/MainWindow.xaml.cs).
 4. A command bar entry, so the page and its main actions can be typed.
 5. Page layout: title and main buttons in a top row **outside** the ScrollViewer (so they stay pinned), content in the ScrollViewer with a right margin of 14 so it clears the scrollbar.
 6. Shared resources in `App.xaml`: styles `PageTitle`, `TextPrimary`, `TextSecondary`, `StatLabel`, `StatValue`; converters `BoolToVisible` (`ConverterParameter=invert`), `NullToCollapsed`, `NullToFalse`, `Not`.
