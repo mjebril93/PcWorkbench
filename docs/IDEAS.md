@@ -38,4 +38,4 @@ Type a question (e.g. `? how tall is the eiffel tower` or `search cheap ssd 2tb`
 Keep it free with no API keys:
 - Quick facts from free sources that need no key (DuckDuckGo instant answers, Wikipedia summaries).
 - Optionally, the local AI above summarizes the top results into a short answer, still on the PC.
-- "Search Google" always available as a result that opens Google in the browser. (Google's own search API needs a key and has strict limits, so it isn't used directly.)
+- **Google:** a "Search Google" result is always there and simply opens the full Google results in the browser. No Google API is used.
