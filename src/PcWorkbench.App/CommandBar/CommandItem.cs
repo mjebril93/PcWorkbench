@@ -21,6 +21,8 @@ public partial class CommandItem : ObservableObject
     /// <summary>When set, the first Enter only arms the item and shows this text; a second Enter runs it.</summary>
     public string? ConfirmText { get; init; }
     public required Func<Task<CommandResult>> Run { get; init; }
+    /// <summary>Show the subtitle on up to three lines (web answers) instead of one.</summary>
+    public bool Wrap { get; init; }
 
     [ObservableProperty] private bool _armed;
 

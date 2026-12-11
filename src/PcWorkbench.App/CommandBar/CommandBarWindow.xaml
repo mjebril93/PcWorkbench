@@ -104,6 +104,12 @@
                                         <Style TargetType="TextBlock">
                                             <Setter Property="Foreground" Value="#99FFFFFF" />
                                             <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Wrap}" Value="True">
+                                                    <Setter Property="TextWrapping" Value="Wrap" />
+                                                    <Setter Property="MaxHeight" Value="51" />
+                                                    <Setter Property="FontSize" Value="13" />
+                                                    <Setter Property="Foreground" Value="#CCFFFFFF" />
+                                                </DataTrigger>
                                                 <DataTrigger Binding="{Binding Armed}" Value="True">
                                                     <Setter Property="Foreground" Value="#FFF5A04C" />
                                                 </DataTrigger>

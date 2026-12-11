@@ -71,6 +71,10 @@ public partial class CommandBarViewModel : ObservableObject
     private WifiStatus? _wifi;
     private IReadOnlyList<BatteryInfo> _batteries = [];
     private IReadOnlyList<ServiceInfo>? _serviceList;
+    private readonly WebAnswerClient _web = new();
+    private CancellationTokenSource? _webCts;
+    private string? _webPending;
+    private (string Query, WebResult Result)? _webLast;
 
     public CommandBarViewModel(IServiceProvider services)
     {
@@ -130,6 +134,8 @@ public partial class CommandBarViewModel : ObservableObject
     {
         _monitor.Release();
         _serviceList = null;
+        _webCts?.Cancel();
+        _webPending = null;
         Query = "";
         Status = null;
     }
@@ -214,6 +220,23 @@ public partial class CommandBarViewModel : ObservableObject
             return list;
         }
 
+        // Only text marked as a search ("? …", "search …", "wiki …") is ever sent online.
+        if (WebSearch.Parse(text) is { } search)
+        {
+            list.AddRange(WebItems(search));
+            return list;
+        }
+        if (WebSearch.IsBarePrefix(text))
+        {
+            list.Add(new CommandItem
+            {
+                Title = "Type what to look up", Subtitle = "e.g. \"? how tall is the eiffel tower\" or \"search cheap ssd 2tb\"",
+                Icon = SymbolRegular.Globe24, Kind = "Web", Score = 3000,
+                Run = () => Task.FromResult(new CommandResult(null, false)),
+            });
+            if (text == "?") return list;
+        }
+
         if (Calculator.LooksLikeMath(text) && Calculator.Evaluate(text) is { } value)
         {
             string shown = Calculator.Format(value);
@@ -272,6 +295,7 @@ public partial class CommandBarViewModel : ObservableObject
             "kill chrome  ·  stop service spooler  ·  open steam",
             "flush dns  ·  empty recycle bin  ·  lock",
             "12*37  ·  my ip  ·  disk space  ·  D:\\file.zip",
+            "? eiffel tower  ·  search cheap ssd 2tb",
         ];
         foreach (var e in examples)
         {
@@ -286,6 +310,89 @@ public partial class CommandBarViewModel : ObservableObject
                 },
             };
         }
+    }
+
+    // ---- web answers
+
+    private IEnumerable<CommandItem> WebItems(string search)
+    {
+        var result = _web.Cached(search) ?? (_webLast is { } last && last.Query.Equals(search, StringComparison.OrdinalIgnoreCase) ? last.Result : null);
+        string quoted = $"\u201C{search}\u201D";
+        int s = 3000;
+        if (result is null)
+        {
+            StartLookup(search);
+            yield return new CommandItem
+            {
+                Title = $"Looking up {quoted}\u2026", Subtitle = "Asking DuckDuckGo and Wikipedia · Enter opens Google",
+                Icon = SymbolRegular.Globe24, Kind = "Web", Score = s--, Run = () => OpenUrl(WebSearch.GoogleUrl(search)),
+            };
+        }
+        else if (result.Answer is { } a)
+        {
+            yield return new CommandItem
+            {
+                Title = a.Title, Subtitle = WebSearch.Shorten(a.Text), Wrap = true, Icon = SymbolRegular.BookInformation24,
+                Kind = a.Source, Score = s--, Run = () => OpenUrl(WebSearch.GoogleUrl(search)),
+            };
+        }
+        else
+        {
+            yield return new CommandItem
+            {
+                Title = $"No quick answer for {quoted}", Subtitle = "Enter opens the full results on Google",
+                Icon = SymbolRegular.Globe24, Kind = "Web", Score = s--, Run = () => OpenUrl(WebSearch.GoogleUrl(search)),
+            };
+        }
+        foreach (var l in result?.Links ?? [])
+        {
+            string url = l.Url;
+            yield return new CommandItem
+            {
+                Title = l.Title, Subtitle = l.Snippet, Icon = SymbolRegular.Link24, Kind = l.Source, Score = s--, Run = () => OpenUrl(url),
+            };
+        }
+        yield return new CommandItem
+        {
+            Title = $"Search Google for {quoted}", Subtitle = "Opens in your browser", Icon = SymbolRegular.Search24, Kind = "Web",
+            Score = s--, Run = () => OpenUrl(WebSearch.GoogleUrl(search)),
+        };
+        yield return new CommandItem
+        {
+            Title = $"Search DuckDuckGo for {quoted}", Subtitle = "Opens in your browser", Icon = SymbolRegular.Search24, Kind = "Web",
+            Score = s--, Run = () => OpenUrl(WebSearch.DuckDuckGoUrl(search)),
+        };
+    }
+
+    /// <summary>Looks the search up after a short pause in typing, then refreshes the list if it's still what's typed.</summary>
+    private void StartLookup(string search)
+    {
+        if (string.Equals(_webPending, search, StringComparison.OrdinalIgnoreCase)) return;
+        _webCts?.Cancel();
+        var cts = _webCts = new CancellationTokenSource();
+        _webPending = search;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(350, cts.Token);
+                var result = await _web.LookupAsync(search, cts.Token);
+                Application.Current?.Dispatcher.BeginInvoke(() =>
+                {
+                    if (cts.IsCancellationRequested) return;
+                    _webLast = (search, result);
+                    _webPending = null;
+                    if (string.Equals(WebSearch.Parse(Query.Trim()), search, StringComparison.OrdinalIgnoreCase)) Rebuild(keepSelection: true);
+                });
+            }
+            catch (OperationCanceledException) { }
+        });
+    }
+
+    private static Task<CommandResult> OpenUrl(string url)
+    {
+        Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        return Task.FromResult(CommandResult.Done);
     }
 
     // ---- pages

@@ -33,7 +33,7 @@ Built with C# / WPF on .NET 10.
 - **File unlocker:** shows which program is locking a file and can close it or delete the file at next restart
 - **Right-click menu manager:** hide clutter that apps add to Explorer's context menu
 - **Mouse:** button remapping, macros and per-app profiles (from MouseMaster)
-- **Command bar:** press **Alt+Shift+Space** anywhere and type things like `temps`, `kill chrome`, `flush dns`, `what happened at 3pm` or `why did my pc crash`
+- **Command bar:** press **Alt+Shift+Space** anywhere and type things like `temps`, `kill chrome`, `flush dns`, `what happened at 3pm` or `why did my pc crash`. Start with `?` or `search` to look something up online (`? eiffel tower`): a short answer from DuckDuckGo or Wikipedia with a few links, and Google or DuckDuckGo one Enter away. Nothing else you type leaves the PC, and no account or key is needed
 
 ## Screenshots
 
