@@ -35,6 +35,7 @@ public partial class CommandBarViewModel : ObservableObject
         new("Dashboard", typeof(DashboardPage), SymbolRegular.Home24, ["home", "overview", "system info"]),
         new("Hardware monitor", typeof(MonitorPage), SymbolRegular.Temperature24, ["temps", "temperature", "sensors", "fans"]),
         new("Privacy radar", typeof(PrivacyPage), SymbolRegular.Eye24, ["privacy", "microphone", "mic", "camera", "webcam", "location", "spy"]),
+        new("Power and cost", typeof(PowerPage), SymbolRegular.Flash24, ["power", "electricity", "energy", "kwh", "watts", "power bill", "electricity cost"]),
         new("Connections", typeof(ConnectionsPage), SymbolRegular.Globe24, ["who's my pc talking to", "connections", "firewall", "block app", "bandwidth", "data usage", "countries", "servers"]),
         new("Junk cleaner", typeof(CleanerPage), SymbolRegular.Broom24, ["clean", "junk", "temp files", "cache"]),
         new("Registry cleaner", typeof(RegistryCleanerPage), SymbolRegular.Wrench24, ["registry"]),
@@ -450,6 +451,7 @@ public partial class CommandBarViewModel : ObservableObject
             new("What changed", ["sentinel", "changes", "anything new", "new startup"], SentinelAnswer),
             new("Cooling health", ["dust", "cooling", "thermal paste", "fans dirty", "overheating"], CoolingAnswer),
             new("Mic and camera", ["who used my mic", "who used my camera", "mic", "camera", "webcam", "location used"], PrivacyAnswer),
+            new("Electricity cost", ["how much power", "power usage", "electricity", "energy use", "what does my pc cost", "kwh", "watts now"], PowerAnswer),
             new("Who's using the internet", ["what's using my internet", "whats using my internet", "who is using my internet", "using my internet", "who's my pc talking to", "using data", "bandwidth"], ConnectionsAnswer),
             new("Why did my PC crash", ["crash", "crashes", "crashed", "blue screen", "bsod", "why did it restart", "stability"], CrashAnswer),
         ];
@@ -641,6 +643,18 @@ public partial class CommandBarViewModel : ObservableObject
         }
 
         static string Cap(string s) => char.ToUpperInvariant(s[0]) + s[1..];
+    }
+
+    private IEnumerable<CommandItem> PowerAnswer()
+    {
+        var energy = _services.GetRequiredService<PcWorkbench.App.Services.EnergyRecorder>();
+        var today = DateTime.Now;
+        var days = energy.Store.Days(new DateTime(today.Year, today.Month, 1).AddMonths(-1));
+        string headline = PcWorkbench.Core.Energy.EnergySummary.Headline(days, today, energy.Price, energy.Currency);
+        var now = energy.NowWatts(_services.GetRequiredService<PcWorkbench.Core.Hardware.IHardwareMonitorService>().Latest);
+        yield return Info(now is { } w ? $"Using about {w:0} W right now" : "Power and electricity cost", headline, SymbolRegular.Flash24, typeof(PowerPage));
+        if (energy.Price is not > 0)
+            yield return Info("Enter your electricity price to see costs", "On the Power and cost page", SymbolRegular.Flash24, typeof(PowerPage));
     }
 
     private IEnumerable<CommandItem> ConnectionsAnswer()

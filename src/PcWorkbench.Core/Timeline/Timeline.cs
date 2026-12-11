@@ -8,7 +8,7 @@ namespace PcWorkbench.Core.Timeline;
 /// <summary>A program's average use over one minute.</summary>
 public sealed record TopProcess(string Name, double Cpu, double MemMb);
 
-/// <summary>One minute of history. Loads and CPU are averages over the minute, not a single instant.</summary>
+/// <summary>One minute of history. Loads and CPU are averages over the minute, not a single instant; watts are a reading at the minute.</summary>
 public sealed record TimelineSample(
     DateTime Time,
     float? CpuTemp,
@@ -18,7 +18,9 @@ public sealed record TimelineSample(
     float? RamPercent,
     double? NetDownKBs,
     double? NetUpKBs,
-    IReadOnlyList<TopProcess> Top);
+    IReadOnlyList<TopProcess> Top,
+    float? CpuWatts = null,
+    float? GpuWatts = null);
 
 /// <summary>A stretch of minutes where the PC was working hard or running hot, with who was responsible.</summary>
 public sealed record BusyMoment(DateTime Start, DateTime End, string Reason, float PeakCpuLoad, float? PeakCpuTemp, float? PeakGpuLoad,

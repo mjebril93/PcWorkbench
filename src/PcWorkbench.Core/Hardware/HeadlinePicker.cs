@@ -8,6 +8,8 @@ public static class HeadlinePicker
     private static readonly string[] CpuLoadNames = ["CPU Total"];
     private static readonly string[] GpuTempNames = ["GPU Core", "GPU Hot Spot"];
     private static readonly string[] GpuLoadNames = ["GPU Core", "D3D 3D"];
+    private static readonly string[] CpuPowerNames = ["Package", "CPU Package"];
+    private static readonly string[] GpuPowerNames = ["GPU Package", "GPU Power", "GPU Board Power", "GPU Core"];
 
     public static HeadlineReadings Pick(IReadOnlyList<DeviceReading> devices)
     {
@@ -21,7 +23,9 @@ public static class HeadlinePicker
             CpuTemp: Find(cpu, SensorKind.Temperature, CpuTempNames) ?? MaxOf(cpu, SensorKind.Temperature),
             CpuLoad: Find(cpu, SensorKind.Load, CpuLoadNames),
             GpuTemp: Find(gpu, SensorKind.Temperature, GpuTempNames) ?? MaxOf(gpu, SensorKind.Temperature),
-            GpuLoad: Find(gpu, SensorKind.Load, GpuLoadNames));
+            GpuLoad: Find(gpu, SensorKind.Load, GpuLoadNames),
+            CpuPower: Find(cpu, SensorKind.Power, CpuPowerNames),
+            GpuPower: Find(gpu, SensorKind.Power, GpuPowerNames));
     }
 
     private static float? Find(DeviceReading? device, SensorKind kind, string[] names)

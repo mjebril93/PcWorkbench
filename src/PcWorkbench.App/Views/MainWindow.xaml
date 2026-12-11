@@ -157,6 +157,11 @@
                         <ui:SymbolIcon Symbol="DeveloperBoard24" />
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
+                <ui:NavigationViewItem Content="Power and cost" TargetPageType="{x:Type pages:PowerPage}">
+                    <ui:NavigationViewItem.Icon>
+                        <ui:SymbolIcon Symbol="Flash24" />
+                    </ui:NavigationViewItem.Icon>
+                </ui:NavigationViewItem>
                 <ui:NavigationViewItem Content="Battery" TargetPageType="{x:Type pages:BatteryPage}" Visibility="{Binding BatteryVisibility}">
                     <ui:NavigationViewItem.Icon>
                         <ui:SymbolIcon Symbol="Battery1024" />

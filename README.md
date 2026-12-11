@@ -30,6 +30,7 @@ Built with C# / WPF on .NET 10.
 - **Privacy & tweaks:** reversible switches for telemetry, Start menu ads, Bing search, Copilot and more
 - **Privacy radar:** which apps used your microphone, camera and location, and when, with anything using them right now on top
 - **Connections (Who's my PC talking to):** which apps are talking to which websites and servers, in which countries, with a "New" tag when an app reaches a place it never has before. As administrator it also shows how much data each app sends and receives, and can block an app from the internet with a Windows Firewall rule (and unblock it). Country data: IP to Country Lite by [DB-IP](https://db-ip.com) (CC BY 4.0), built into the app
+- **Power and electricity cost:** how many watts the PC uses right now, kWh and cost per day and month (with where the month is heading), a 14-day chart split into gaming, working and idle, and which programs used the most processor energy. Processor and graphics card power come from their sensors; the rest of the PC and power supply losses are estimated, and you can add your monitor's watts. Recorded every minute while PcWorkbench runs, with daily totals kept for a year
 - **Sentinel:** notices when something adds itself to startup, installs a service, schedules a task, changes the hosts file, or a new app uses your mic, camera or location
 - **File unlocker:** shows which program is locking a file and can close it or delete the file at next restart
 - **Right-click menu manager:** hide clutter that apps add to Explorer's context menu

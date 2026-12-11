@@ -136,7 +136,7 @@ public sealed class TimelineRecorder : IDisposable
 
         return new TimelineSample(
             new DateTime(DateTime.Now.Year, DateTime.Now.Month, DateTime.Now.Day, DateTime.Now.Hour, DateTime.Now.Minute, 0),
-            Round(h.CpuTemp), Round(cpuLoad), Round(h.GpuTemp), Round(h.GpuLoad), ram, down, up, top);
+            Round(h.CpuTemp), Round(cpuLoad), Round(h.GpuTemp), Round(h.GpuLoad), ram, down, up, top, Round(h.CpuPower), Round(h.GpuPower));
     }
 
     private static float? Round(float? v) => v is { } f ? MathF.Round(f, 1) : null;

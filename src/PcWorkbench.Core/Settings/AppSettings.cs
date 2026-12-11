@@ -41,5 +41,17 @@ public sealed class AppSettings
     /// <summary>Time of the newest blue screen already notified about, so each one is reported once.</summary>
     public DateTime? BlueScreenSeen { get; set; }
 
+    /// <summary>Electricity price per kWh in the user's currency; null until they enter it (Power page).</summary>
+    public double? ElectricityPrice { get; set; }
+
+    /// <summary>Currency symbol shown with costs; null = the PC's region.</summary>
+    public string? Currency { get; set; }
+
+    /// <summary>Watts of a monitor (or monitors) to add to the PC's own use; 0 = not counted.</summary>
+    public double MonitorWatts { get; set; }
+
+    /// <summary>Estimated watts for everything sensors don't measure (motherboard, memory, drives, fans); null = automatic.</summary>
+    public double? RestOfPcWatts { get; set; }
+
     public AppSettings Clone() => (AppSettings)MemberwiseClone();
 }

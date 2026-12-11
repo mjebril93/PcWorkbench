@@ -1,0 +1,195 @@
+<Page x:Class="PcWorkbench.App.Views.Pages.PowerPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      ScrollViewer.CanContentScroll="False"
+      Title="Power and cost">
+    <Grid Margin="0,8,0,0">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Pinned header -->
+        <StackPanel Margin="0,0,14,8">
+            <Grid>
+                <StackPanel Margin="0,0,60,0">
+                    <TextBlock Style="{StaticResource PageTitle}" Text="Power and electricity cost" />
+                    <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding Summary}" />
+                </StackPanel>
+                <ui:Button HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,0,0" Command="{Binding RefreshCommand}" ToolTip="Refresh" Padding="8">
+                    <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowClockwise24" /></ui:Button.Icon>
+                </ui:Button>
+            </Grid>
+
+            <UniformGrid Columns="4" Margin="-4,12,-4,0">
+                <ui:Card Margin="4" Padding="14,10">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource StatLabel}" Text="Right now" />
+                        <TextBlock Style="{StaticResource StatValue}" Text="{Binding NowWatts}" />
+                        <TextBlock Style="{StaticResource StatLabel}" Text="{Binding NowText}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </ui:Card>
+                <ui:Card Margin="4" Padding="14,10">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource StatLabel}" Text="Today" />
+                        <TextBlock Style="{StaticResource StatValue}" Text="{Binding TodayEnergy}" />
+                        <TextBlock Style="{StaticResource StatLabel}" Text="{Binding TodayText}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </ui:Card>
+                <ui:Card Margin="4" Padding="14,10">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource StatLabel}" Text="This month" />
+                        <TextBlock Style="{StaticResource StatValue}" Text="{Binding MonthEnergy}" />
+                        <TextBlock Style="{StaticResource StatLabel}" Text="{Binding MonthText}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </ui:Card>
+                <ui:Card Margin="4" Padding="14,10">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource StatLabel}" Text="Last month" />
+                        <TextBlock Style="{StaticResource StatValue}" Text="{Binding LastMonthEnergy}" />
+                        <TextBlock Style="{StaticResource StatLabel}" Text="{Binding LastMonthText}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </ui:Card>
+            </UniformGrid>
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,14,16">
+                <!-- Your price and what to count -->
+                <ui:Card Padding="14,10" Margin="0,4,0,8">
+                    <StackPanel>
+                        <WrapPanel>
+                            <StackPanel Margin="0,0,20,0">
+                                <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Text="Electricity price per kWh" />
+                                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                    <ui:TextBox Text="{Binding Currency}" Width="56" ToolTip="Currency symbol" />
+                                    <ui:TextBox Text="{Binding Price}" PlaceholderText="e.g. 0.30" Width="110" Margin="6,0,0,0"
+                                                ToolTip="From your electricity bill: the price for 1 kWh, including tax" />
+                                </StackPanel>
+                            </StackPanel>
+                            <StackPanel Margin="0,0,20,0">
+                                <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Text="Monitor watts (optional)" />
+                                <ui:TextBox Text="{Binding MonitorWatts}" PlaceholderText="e.g. 25" Width="130" Margin="0,4,0,0"
+                                            ToolTip="Add your monitor(s): look for the watts on the label or in the manual. Most use 15–40 W." />
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Text="Rest of the PC, watts" />
+                                <ui:TextBox Text="{Binding RestWatts}" PlaceholderText="{Binding RestPlaceholder}" Width="130" Margin="0,4,0,0"
+                                            ToolTip="Motherboard, memory, drives and fans: sensors can't measure these. Leave empty for a typical value." />
+                            </StackPanel>
+                        </WrapPanel>
+                        <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap"
+                                   Visibility="{Binding NeedsPrice, Converter={StaticResource BoolToVisible}}"
+                                   Text="Enter the price per kWh from your electricity bill to see costs. Changes apply to everything shown, past days included." />
+                    </StackPanel>
+                </ui:Card>
+
+                <!-- Last 14 days -->
+                <ui:Card Padding="14,10" Margin="0,0,0,8">
+                    <StackPanel>
+                        <Grid>
+                            <TextBlock Style="{StaticResource TextPrimary}" FontSize="14" FontWeight="SemiBold" Text="Last 14 days" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="{Binding GamingBrush}" VerticalAlignment="Center" />
+                                <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Text="Gaming" Margin="5,0,12,0" />
+                                <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="{Binding WorkingBrush}" VerticalAlignment="Center" />
+                                <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Text="Working" Margin="5,0,12,0" />
+                                <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="{Binding IdleBrush}" VerticalAlignment="Center" />
+                                <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Text="Idle" Margin="5,0,0,0" />
+                            </StackPanel>
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding Bars}" Margin="0,10,0,0">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Background="Transparent" ToolTip="{Binding Tooltip}" Margin="3,0">
+                                        <Grid Height="120">
+                                            <StackPanel VerticalAlignment="Bottom">
+                                                <Rectangle Height="{Binding GamingHeight}" Fill="#FF8B5CF6" RadiusX="2" RadiusY="2" />
+                                                <Rectangle Height="{Binding WorkingHeight}" Fill="#FF3B82F6" />
+                                                <Rectangle Height="{Binding IdleHeight}" Fill="#FF64748B" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <TextBlock FontSize="11" HorizontalAlignment="Center" Margin="0,4,0,0" Text="{Binding Label}">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource TextSecondary}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsToday}" Value="True">
+                                                            <Setter Property="FontWeight" Value="SemiBold" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ui:Card>
+
+                <!-- What it went on -->
+                <Grid Margin="0,4,0,6">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource TextPrimary}" FontSize="14" FontWeight="SemiBold" Text="What it went on" />
+                        <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Text="{Binding PeriodTotal}" />
+                    </StackPanel>
+                    <ComboBox HorizontalAlignment="Right" Width="160" ItemsSource="{Binding Periods}" SelectedItem="{Binding Period}" />
+                </Grid>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <ui:Card Padding="14,10" VerticalAlignment="Top">
+                        <ItemsControl ItemsSource="{Binding Activities}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,4">
+                                        <Grid>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="{Binding Color}" VerticalAlignment="Center" />
+                                                <TextBlock Style="{StaticResource TextPrimary}" FontSize="13" FontWeight="SemiBold" Text="{Binding Name}" Margin="8,0,0,0" />
+                                            </StackPanel>
+                                            <TextBlock Style="{StaticResource TextPrimary}" FontSize="13" HorizontalAlignment="Right">
+                                                <Run Text="{Binding Energy, Mode=OneWay}" /><Run Text="  " /><Run Text="{Binding Cost, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" /><Run Text="  " /><Run Text="{Binding Percent, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                            </TextBlock>
+                                        </Grid>
+                                        <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Margin="18,0,0,0" Text="{Binding Meaning}" />
+                                        <ProgressBar Margin="18,4,0,0" Height="4" Minimum="0" Maximum="1" Value="{Binding Share, Mode=OneWay}" Foreground="{Binding Color}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ui:Card>
+                    <ui:Card Grid.Column="2" Padding="14,10" VerticalAlignment="Top">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Text="Programs (processor energy)" Margin="0,0,0,4" />
+                            <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" Text="Nothing recorded yet."
+                                       Visibility="{Binding HasPrograms, Converter={StaticResource BoolToVisible}, ConverterParameter=invert}" />
+                            <ItemsControl ItemsSource="{Binding Programs}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,3">
+                                            <Grid>
+                                                <TextBlock Style="{StaticResource TextPrimary}" FontSize="13" Text="{Binding Name}" TextTrimming="CharacterEllipsis" Margin="0,0,110,0" />
+                                                <TextBlock Style="{StaticResource TextPrimary}" FontSize="13" HorizontalAlignment="Right">
+                                                    <Run Text="{Binding Energy, Mode=OneWay}" /><Run Text="  " /><Run Text="{Binding Cost, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                </TextBlock>
+                                            </Grid>
+                                            <ProgressBar Margin="0,3,0,0" Height="3" Minimum="0" Maximum="1" Value="{Binding Share, Mode=OneWay}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ui:Card>
+                </Grid>
+
+                <TextBlock Style="{StaticResource TextSecondary}" FontSize="11" Margin="2,10,0,0" TextWrapping="Wrap" Text="{Binding Note}" />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>

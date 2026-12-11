@@ -99,6 +99,9 @@ public partial class App : Application
                 services.AddSingleton(_ => new TimelineStore(
                     Environment.GetEnvironmentVariable("PCWORKBENCH_SETTINGS_DIR") is { Length: > 0 } tdir ? System.IO.Path.Combine(tdir, "timeline") : null));
                 services.AddSingleton<TimelineRecorder>();
+                services.AddSingleton<EnergyRecorder>();
+                services.AddSingleton<PowerViewModel>();
+                services.AddSingleton<PowerPage>();
                 services.AddSingleton(_ => new ThermalHistoryStore(
                     Environment.GetEnvironmentVariable("PCWORKBENCH_SETTINGS_DIR") is { Length: > 0 } thdir ? System.IO.Path.Combine(thdir, "thermal-history.jsonl") : null));
                 services.AddSingleton<CoolingWatcher>();
@@ -210,6 +213,7 @@ public partial class App : Application
         sentinel.ShowRequested += (_, _) => ShowMainWindow(typeof(SentinelPage));
         sentinel.Start();
 
+        _host.Services.GetRequiredService<EnergyRecorder>().Start();
         _host.Services.GetRequiredService<TimelineRecorder>().Start();
         var cooling = _host.Services.GetRequiredService<CoolingWatcher>();
         cooling.ShowRequested += (_, _) => ShowMainWindow(typeof(MonitorPage));
@@ -376,6 +380,7 @@ public partial class App : Application
             _host.Services.GetService<TrayService>()?.Dispose();
             _host.Services.GetService<HotkeyService>()?.Dispose();
             _host.Services.GetService<SentinelWatcher>()?.Dispose();
+            _host.Services.GetService<EnergyRecorder>()?.Dispose();
             _host.Services.GetService<TimelineRecorder>()?.Dispose();
             _host.Services.GetService<CoolingWatcher>()?.Dispose();
             _host.Services.GetService<CrashWatcher>()?.Dispose();

@@ -22,7 +22,8 @@ public sealed record SensorReading(string Id, string Name, SensorKind Kind, floa
 public sealed record DeviceReading(string Id, string Name, DeviceKind Kind, IReadOnlyList<SensorReading> Sensors);
 
 /// <summary>The headline numbers shown on graphs and the Dashboard tile. Null when the sensor isn't available.</summary>
-public sealed record HeadlineReadings(float? CpuTemp, float? CpuLoad, float? GpuTemp, float? GpuLoad);
+/// <summary>The headline values; CpuPower/GpuPower are watts (null when the sensors don't report power).</summary>
+public sealed record HeadlineReadings(float? CpuTemp, float? CpuLoad, float? GpuTemp, float? GpuLoad, float? CpuPower = null, float? GpuPower = null);
 
 public sealed record HardwareSnapshot(DateTime Timestamp, IReadOnlyList<DeviceReading> Devices, HeadlineReadings Headline)
 {
