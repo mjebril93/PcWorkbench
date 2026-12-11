@@ -23,7 +23,22 @@ public partial class SensorRow(string id, string name) : ObservableObject
 
 public sealed record SensorGroup(string Title, ObservableCollection<SensorRow> Rows);
 
-public sealed record DeviceCard(string Id, string Name, SymbolRegular Icon, ObservableCollection<SensorGroup> Groups);
+/// <summary>A device's sensor card. Collapsed by default; the ones you open stay open while PcWorkbench runs.</summary>
+public partial class DeviceCard(string id, string name, SymbolRegular icon, ObservableCollection<SensorGroup> groups, ISet<string> expanded) : ObservableObject
+{
+    public string Id { get; } = id;
+    public string Name { get; } = name;
+    public SymbolRegular Icon { get; } = icon;
+    public ObservableCollection<SensorGroup> Groups { get; } = groups;
+
+    [ObservableProperty] private bool _isExpanded = expanded.Contains(id);
+
+    partial void OnIsExpandedChanged(bool value)
+    {
+        if (value) expanded.Add(Id);
+        else expanded.Remove(Id);
+    }
+}
 
 public partial class HeadlineTile(string title) : ObservableObject
 {
@@ -58,6 +73,7 @@ public partial class MonitorViewModel : ObservableObject
     public Brush GpuBrush { get; } = new SolidColorBrush(GpuColor);
 
     public ObservableCollection<DeviceCard> Devices { get; } = [];
+    private readonly HashSet<string> _expanded = [];
 
     [ObservableProperty] private int _chartVersion;
     [ObservableProperty] private bool _isLoading = true;
@@ -142,7 +158,7 @@ public partial class MonitorViewModel : ObservableObject
                 }
                 groups.Add(new SensorGroup(GroupTitle(byKind.Key), rows));
             }
-            Devices.Add(new DeviceCard(device.Id, device.Name, Icon(device.Kind), groups));
+            Devices.Add(new DeviceCard(device.Id, device.Name, Icon(device.Kind), groups, _expanded));
         }
     }
 

@@ -158,7 +158,7 @@
             <ItemsControl ItemsSource="{Binding Devices}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <ui:CardExpander Margin="0,0,0,8" IsExpanded="True">
+                        <ui:CardExpander Margin="0,0,0,8" IsExpanded="{Binding IsExpanded, Mode=TwoWay}">
                             <ui:CardExpander.Icon>
                                 <ui:SymbolIcon Symbol="{Binding Icon}" />
                             </ui:CardExpander.Icon>
