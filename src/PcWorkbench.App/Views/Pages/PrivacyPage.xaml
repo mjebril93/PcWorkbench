@@ -1,0 +1,121 @@
+<Page x:Class="PcWorkbench.App.Views.Pages.PrivacyPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      ScrollViewer.CanContentScroll="False"
+      Title="Privacy radar">
+    <Grid Margin="0,8,0,0">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Pinned header -->
+        <StackPanel Margin="0,0,14,8">
+            <Grid>
+                <StackPanel Margin="0,0,330,0">
+                    <TextBlock Style="{StaticResource PageTitle}" Text="Privacy radar" />
+                    <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding Summary}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,0,0">
+                    <ComboBox ItemsSource="{Binding Filters}" SelectedItem="{Binding Filter}" Width="130" Margin="0,0,8,0" />
+                    <ui:TextBox PlaceholderText="Search apps" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Width="150" Margin="0,0,8,0" />
+                    <ui:Button Command="{Binding RefreshCommand}" ToolTip="Refresh" Padding="8">
+                        <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowClockwise24" /></ui:Button.Icon>
+                    </ui:Button>
+                </StackPanel>
+            </Grid>
+
+            <ItemsControl ItemsSource="{Binding Summaries}" Margin="-4,12,-4,0">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <ui:Card Margin="4" Padding="14,10">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ui:SymbolIcon Symbol="{Binding Icon}" FontSize="24" Margin="0,2,12,0" VerticalAlignment="Top">
+                                    <ui:SymbolIcon.Style>
+                                        <Style TargetType="ui:SymbolIcon">
+                                            <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding InUse}" Value="True">
+                                                    <Setter Property="Foreground" Value="#FFE5484D" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ui:SymbolIcon.Style>
+                                </ui:SymbolIcon>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Text="{Binding Label}" />
+                                    <TextBlock Style="{StaticResource TextPrimary}" FontSize="14" FontWeight="SemiBold" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Text="{Binding Text}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <ui:Button Grid.Column="2" Padding="6" VerticalAlignment="Top" Appearance="Transparent"
+                                           ToolTip="Choose which apps may use it (Windows Settings)"
+                                           Command="{Binding DataContext.OpenSettingsCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                           CommandParameter="{Binding Capability}">
+                                    <ui:Button.Icon><ui:SymbolIcon Symbol="Settings24" /></ui:Button.Icon>
+                                </ui:Button>
+                            </Grid>
+                        </ui:Card>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <!-- History -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,14,16">
+                <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" Margin="2,8,0,0" Text="No apps match."
+                           Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisible}}" />
+                <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Padding="14,8" Margin="0,0,0,6" CornerRadius="6" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="34" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <ui:SymbolIcon Symbol="{Binding Icon}" FontSize="20" VerticalAlignment="Center" HorizontalAlignment="Left"
+                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Style="{StaticResource TextPrimary}" FontSize="14">
+                                            <Run Text="{Binding AppName, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="  used your " Foreground="{DynamicResource TextFillColorSecondaryBrush}" /><Run Text="{Binding Capability, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        </TextBlock>
+                                        <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Text="{Binding Where}" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <Border Grid.Column="2" VerticalAlignment="Center" Margin="12,0,0,0" Padding="8,2" CornerRadius="4">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Background" Value="Transparent" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding InUse}" Value="True">
+                                                        <Setter Property="Background" Value="#33E5484D" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <TextBlock Text="{Binding When}" FontSize="13" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                    </Border>
+                                    <ui:Button Grid.Column="3" Margin="10,0,0,0" Padding="6" Appearance="Transparent" ToolTip="Open file location"
+                                               Visibility="{Binding CanOpenLocation, Converter={StaticResource BoolToVisible}}"
+                                               Command="{Binding DataContext.OpenLocationCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                               CommandParameter="{Binding}">
+                                        <ui:Button.Icon><ui:SymbolIcon Symbol="FolderOpen24" /></ui:Button.Icon>
+                                    </ui:Button>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>

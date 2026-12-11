@@ -35,5 +35,8 @@ public sealed class AppSettings
     /// <summary>PC timeline: record temps, load and the busiest programs once a minute (kept 7 days).</summary>
     public bool TimelineEnabled { get; set; } = true;
 
+    /// <summary>When the "cooling getting worse" notification was last shown (at most weekly).</summary>
+    public DateTime? CoolingAlertShown { get; set; }
+
     public AppSettings Clone() => (AppSettings)MemberwiseClone();
 }

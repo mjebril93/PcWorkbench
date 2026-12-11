@@ -93,6 +93,65 @@
                 </ui:Card>
             </UniformGrid>
 
+            <!-- Cooling health: dust and thermal-paste detector -->
+            <StackPanel x:Name="CoolingPanel">
+                <TextBlock Text="Cooling health" FontSize="20" FontWeight="SemiBold" Margin="0,20,0,2"
+                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                <TextBlock Style="{StaticResource Secondary}" TextWrapping="Wrap" Margin="0,0,0,8"
+                           Text="Compares how much your parts heat up under load (above idle) with when PcWorkbench started learning. A growing gap means dust, dried thermal paste or a tired fan; a warm room doesn't count." />
+                <ItemsControl ItemsSource="{Binding Cards}" Margin="-6,0">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <ui:Card Margin="6" Padding="16,12" VerticalAlignment="Stretch">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <ui:SymbolIcon Symbol="{Binding Icon}" FontSize="26" Foreground="{Binding Accent}" VerticalAlignment="Top" Margin="0,2,12,0" />
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Style="{StaticResource Secondary}" Text="{Binding Device}" />
+                                        <TextBlock Style="{StaticResource Primary}" FontSize="15" FontWeight="SemiBold" Text="{Binding Title}" Margin="0,2,0,4" />
+                                        <TextBlock Style="{StaticResource Secondary}" TextWrapping="Wrap" Text="{Binding Text}" />
+                                    </StackPanel>
+                                </Grid>
+                            </ui:Card>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ui:Card Margin="0,6,0,0" Padding="16,10" Visibility="{Binding HasMonths, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="200" />
+                                <ColumnDefinition Width="160" />
+                                <ColumnDefinition Width="160" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource Primary}" FontWeight="SemiBold" Text="Rise under load, by month" />
+                            <TextBlock Grid.Column="1" Style="{StaticResource Secondary}" Text="Processor" />
+                            <TextBlock Grid.Column="2" Style="{StaticResource Secondary}" Text="Graphics card" />
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding Months}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="200" />
+                                            <ColumnDefinition Width="160" />
+                                            <ColumnDefinition Width="160" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Style="{StaticResource Primary}" Text="{Binding Month}" />
+                                        <TextBlock Grid.Column="1" Style="{StaticResource Primary}" Text="{Binding Cpu}" />
+                                        <TextBlock Grid.Column="2" Style="{StaticResource Primary}" Text="{Binding Gpu}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ui:Card>
+            </StackPanel>
+
             <TextBlock Text="Sensors" FontSize="20" FontWeight="SemiBold" Margin="0,20,0,8"
                        Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
 

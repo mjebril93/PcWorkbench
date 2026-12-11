@@ -86,6 +86,11 @@
                         <ui:SymbolIcon Symbol="ShieldCheckmark24" />
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
+                <ui:NavigationViewItem Content="Privacy radar" TargetPageType="{x:Type pages:PrivacyPage}">
+                    <ui:NavigationViewItem.Icon>
+                        <ui:SymbolIcon Symbol="Eye24" />
+                    </ui:NavigationViewItem.Icon>
+                </ui:NavigationViewItem>
                 <ui:NavigationViewItem Content="Processes" TargetPageType="{x:Type pages:ProcessesPage}">
                     <ui:NavigationViewItem.Icon>
                         <ui:SymbolIcon Symbol="TaskListLtr24" />

@@ -99,6 +99,12 @@ public partial class App : Application
                 services.AddSingleton(_ => new TimelineStore(
                     Environment.GetEnvironmentVariable("PCWORKBENCH_SETTINGS_DIR") is { Length: > 0 } tdir ? System.IO.Path.Combine(tdir, "timeline") : null));
                 services.AddSingleton<TimelineRecorder>();
+                services.AddSingleton(_ => new ThermalHistoryStore(
+                    Environment.GetEnvironmentVariable("PCWORKBENCH_SETTINGS_DIR") is { Length: > 0 } thdir ? System.IO.Path.Combine(thdir, "thermal-history.jsonl") : null));
+                services.AddSingleton<CoolingWatcher>();
+                services.AddSingleton<CoolingViewModel>();
+                services.AddSingleton<PrivacyViewModel>();
+                services.AddSingleton<PrivacyPage>();
                 services.AddSingleton(_ => new TweakEngine());
                 services.AddSingleton(_ => new SelfInstaller());
                 services.AddSingleton<InstallViewModel>();
@@ -198,6 +204,9 @@ public partial class App : Application
         sentinel.Start();
 
         _host.Services.GetRequiredService<TimelineRecorder>().Start();
+        var cooling = _host.Services.GetRequiredService<CoolingWatcher>();
+        cooling.ShowRequested += (_, _) => ShowMainWindow(typeof(MonitorPage));
+        cooling.Start();
         _host.Services.GetRequiredService<MouseService>().Start();
 
         var window = _host.Services.GetRequiredService<MainWindow>();
@@ -358,6 +367,7 @@ public partial class App : Application
             _host.Services.GetService<HotkeyService>()?.Dispose();
             _host.Services.GetService<SentinelWatcher>()?.Dispose();
             _host.Services.GetService<TimelineRecorder>()?.Dispose();
+            _host.Services.GetService<CoolingWatcher>()?.Dispose();
             _host.Services.GetService<MouseService>()?.Dispose();
             await _host.StopAsync(TimeSpan.FromSeconds(2));
             _host.Dispose();

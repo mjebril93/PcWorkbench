@@ -11,6 +11,7 @@ Built with C# / WPF on .NET 10.
 **Monitor**
 - **Dashboard:** system overview, live memory, drives, temperatures, quick actions and one-click repair tools
 - **Hardware monitor:** CPU/GPU temperatures, load, clocks, fans and power, with 60-second graphs and min/max
+- **Cooling health:** learns how much your CPU and graphics card heat up under load and warns when that grows over the weeks (dust, dried thermal paste, a tired fan). Compares the rise above idle, so a warm room doesn't trigger it
 - **Timeline:** records temps, load and the busiest programs every minute for 7 days, so you can see why the PC was slow at a given time
 - **Tray alerts:** temperature icon in the tray and notifications when CPU, GPU or drives get too hot
 - **Drive health, Battery, Network/Wi-Fi** pages
@@ -26,7 +27,8 @@ Built with C# / WPF on .NET 10.
 - **Processes:** live list with End task
 - **Installed apps, App updates (winget), Drivers (Windows Update)**
 - **Privacy & tweaks:** reversible switches for telemetry, Start menu ads, Bing search, Copilot and more
-- **Sentinel:** notices when something adds itself to startup, installs a service, schedules a task or changes the hosts file
+- **Privacy radar:** which apps used your microphone, camera and location, and when, with anything using them right now on top
+- **Sentinel:** notices when something adds itself to startup, installs a service, schedules a task, changes the hosts file, or a new app uses your mic, camera or location
 - **File unlocker:** shows which program is locking a file and can close it or delete the file at next restart
 - **Right-click menu manager:** hide clutter that apps add to Explorer's context menu
 - **Mouse:** button remapping, macros and per-app profiles (from MouseMaster)

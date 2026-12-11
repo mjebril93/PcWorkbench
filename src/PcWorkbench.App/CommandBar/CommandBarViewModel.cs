@@ -34,6 +34,7 @@ public partial class CommandBarViewModel : ObservableObject
     [
         new("Dashboard", typeof(DashboardPage), SymbolRegular.Home24, ["home", "overview", "system info"]),
         new("Hardware monitor", typeof(MonitorPage), SymbolRegular.Temperature24, ["temps", "temperature", "sensors", "fans"]),
+        new("Privacy radar", typeof(PrivacyPage), SymbolRegular.Eye24, ["privacy", "microphone", "mic", "camera", "webcam", "location", "spy"]),
         new("Junk cleaner", typeof(CleanerPage), SymbolRegular.Broom24, ["clean", "junk", "temp files", "cache"]),
         new("Registry cleaner", typeof(RegistryCleanerPage), SymbolRegular.Wrench24, ["registry"]),
         new("Disk usage", typeof(DiskUsagePage), SymbolRegular.DataPie24, ["space", "disk space", "storage", "big files", "folder sizes"]),
@@ -337,6 +338,8 @@ public partial class CommandBarViewModel : ObservableObject
             new("Wi-Fi", ["wifi", "wireless", "signal", "ssid"], WifiAnswer),
             new("Battery", ["charge", "power"], BatteryAnswer),
             new("What changed", ["sentinel", "changes", "anything new", "new startup"], SentinelAnswer),
+            new("Cooling health", ["dust", "cooling", "thermal paste", "fans dirty", "overheating"], CoolingAnswer),
+            new("Mic and camera", ["who used my mic", "who used my camera", "mic", "camera", "webcam", "location used"], PrivacyAnswer),
         ];
         foreach (var a in answers)
         {
@@ -497,6 +500,35 @@ public partial class CommandBarViewModel : ObservableObject
         string? sub = fresh.Count > 1 ? string.Join(", ", fresh.Take(3).Select(c => c.Name)) + (fresh.Count > 3 ? "…" : "")
             : engine.LastCheck is { } t ? $"Last checked {t:HH:mm}" : "Not checked yet";
         yield return Info(title, sub, SymbolRegular.ShieldCheckmark24, typeof(SentinelPage));
+    }
+
+    private IEnumerable<CommandItem> CoolingAnswer()
+    {
+        var verdicts = _services.GetRequiredService<PcWorkbench.App.Services.CoolingWatcher>().Verdicts;
+        if (verdicts.Count == 0)
+        {
+            yield return Info("Cooling health: open the Hardware monitor to check", null, SymbolRegular.Temperature24, typeof(MonitorPage));
+            yield break;
+        }
+        foreach (var v in verdicts)
+            yield return Info($"{(v.Device == "CPU" ? "CPU" : "GPU")} cooling: {v.Title}", v.Text, SymbolRegular.Temperature24, typeof(MonitorPage));
+    }
+
+    private IEnumerable<CommandItem> PrivacyAnswer()
+    {
+        var uses = PcWorkbench.Core.Privacy.PrivacyRadar.Read();
+        var now = DateTime.Now;
+        foreach (var cap in PcWorkbench.Core.Privacy.PrivacyRadar.All.Take(2)) // microphone, camera
+        {
+            var live = uses.Where(u => u.Capability == cap && u.InUse).ToList();
+            var last = uses.FirstOrDefault(u => u.Capability == cap);
+            string title = live.Count > 0 ? $"{Cap(cap.Name)} in use by {string.Join(", ", live.Select(u => u.AppName))}"
+                : last is not null ? $"{Cap(cap.Name)} last used by {last.AppName}" : $"{Cap(cap.Name)}: never used";
+            string? sub = live.Count == 0 && last is not null ? PcWorkbench.Core.Privacy.PrivacyRadar.When(last, now) : null;
+            yield return Info(title, sub, cap.Id == "webcam" ? SymbolRegular.Camera24 : SymbolRegular.Mic24, typeof(PrivacyPage));
+        }
+
+        static string Cap(string s) => char.ToUpperInvariant(s[0]) + s[1..];
     }
 
     private IEnumerable<CommandItem> BatteryAnswer()

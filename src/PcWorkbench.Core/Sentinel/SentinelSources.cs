@@ -22,6 +22,7 @@ public sealed class SentinelSources(IStartupManager startup, IServicesManager se
         new(WatchKind.App, Try(Apps)),
         new(WatchKind.Hosts, Try(Hosts)),
         new(WatchKind.DefenderExclusion, Try(DefenderExclusions)),
+        new(WatchKind.Privacy, Try(Privacy)),
     ];
 
     private static IReadOnlyList<WatchedItem>? Try(Func<IEnumerable<WatchedItem>> read)
@@ -77,6 +78,10 @@ public sealed class SentinelSources(IStartupManager startup, IServicesManager se
 
     private IEnumerable<WatchedItem> Apps() =>
         apps.GetApps().Select(a => new WatchedItem(WatchKind.App, a.RegistryKey, a.Name, a.Publisher ?? ""));
+
+    /// <summary>Each app that has ever used the microphone, camera or location. Only new apps are news, not each use.</summary>
+    private static IEnumerable<WatchedItem> Privacy() =>
+        Core.Privacy.PrivacyRadar.Read().Select(u => new WatchedItem(WatchKind.Privacy, u.Key, u.AppName, u.Path ?? ""));
 
     public static string HostsPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "drivers", "etc", "hosts");
 

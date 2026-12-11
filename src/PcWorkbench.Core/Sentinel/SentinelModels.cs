@@ -10,6 +10,7 @@ public static class WatchKind
     public const string App = "App";
     public const string Hosts = "Hosts";
     public const string DefenderExclusion = "DefenderExclusion";
+    public const string Privacy = "Privacy";
 
     public static string Label(string kind) => kind switch
     {
@@ -20,6 +21,7 @@ public static class WatchKind
         App => "app",
         Hosts => "hosts file entry",
         DefenderExclusion => "Defender exclusion",
+        Privacy => "microphone, camera or location use",
         _ => kind,
     };
 }
@@ -41,7 +43,7 @@ public sealed record SentinelChange
     public string? OldDetail { get; init; }
     public bool Acknowledged { get; init; }
 
-    public string Title => Type switch
+    public string Title => Kind == WatchKind.Privacy ? PrivacyTitle : Type switch
     {
         ChangeType.Added => Kind == WatchKind.App ? "App installed" : $"New {WatchKind.Label(Kind)}",
         ChangeType.Removed => Kind == WatchKind.App ? "App removed" : $"{Capital(WatchKind.Label(Kind))} removed",
@@ -52,6 +54,16 @@ public sealed record SentinelChange
     /// <summary>Changes worth a pop-up: new ways to auto-run, and anything touching security.</summary>
     public bool IsNotable => Type != ChangeType.Removed && Kind != WatchKind.App
                              || Kind is WatchKind.DefenderExclusion or WatchKind.Hosts;
+
+    /// <summary>Key is "&lt;capability&gt;|&lt;app key&gt;" (see PrivacyRadar).</summary>
+    private string PrivacyTitle
+    {
+        get
+        {
+            string cap = Key.Split('|')[0] switch { "microphone" => "microphone", "webcam" => "camera", "location" => "location", var c => c };
+            return Type == ChangeType.Removed ? $"{Capital(cap)} history cleared" : $"New app used your {cap}";
+        }
+    }
 
     private static string Capital(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
 }

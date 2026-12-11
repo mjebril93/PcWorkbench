@@ -45,6 +45,7 @@ public sealed class SentinelChangeItem(SentinelChange change)
         WatchKind.App => SymbolRegular.Apps24,
         WatchKind.Hosts => SymbolRegular.Globe24,
         WatchKind.DefenderExclusion => SymbolRegular.ShieldError24,
+        WatchKind.Privacy => SymbolRegular.Eye24,
         _ => SymbolRegular.Info24,
     };
 
@@ -59,6 +60,7 @@ public sealed class SentinelChangeItem(SentinelChange change)
         WatchKind.App => "Installed apps",
         WatchKind.Hosts => "Show file",
         WatchKind.DefenderExclusion => "Windows Security",
+        WatchKind.Privacy => "Privacy radar",
         _ => null,
     };
 
@@ -231,6 +233,10 @@ public partial class SentinelViewModel : ObservableObject
                 break;
             case WatchKind.Hosts:
                 Start("explorer.exe", $"/select,\"{SentinelSources.HostsPath}\"");
+                break;
+            case WatchKind.Privacy:
+                app.ShowMainWindow(typeof(PrivacyPage));
+                _services.GetRequiredService<PrivacyViewModel>().Search = name;
                 break;
             case WatchKind.DefenderExclusion:
                 Process.Start(new ProcessStartInfo("windowsdefender://threatsettings") { UseShellExecute = true });
