@@ -4,6 +4,8 @@ An all-in-one Windows PC maintenance and monitoring app: junk cleaning, live har
 
 Built with C# / WPF on .NET 10.
 
+![Dashboard](docs/screenshots/dashboard.png)
+
 ## Features
 
 **Monitor**
@@ -29,6 +31,18 @@ Built with C# / WPF on .NET 10.
 - **Right-click menu manager:** hide clutter that apps add to Explorer's context menu
 - **Mouse:** button remapping, macros and per-app profiles (from MouseMaster)
 - **Command bar:** press **Alt+Shift+Space** anywhere and type things like `temps`, `kill chrome`, `flush dns` or `what happened at 3pm`
+
+## Screenshots
+
+| Hardware monitor | Junk cleaner |
+|---|---|
+| ![Hardware monitor](docs/screenshots/monitor.png) | ![Junk cleaner](docs/screenshots/cleaner.png) |
+| **Services** | **Privacy & tweaks** |
+| ![Services](docs/screenshots/services.png) | ![Privacy & tweaks](docs/screenshots/tweaks.png) |
+
+**Command bar** (Alt+Shift+Space from anywhere)
+
+![Command bar](docs/screenshots/command-bar.png)
 
 ## Requirements
 
