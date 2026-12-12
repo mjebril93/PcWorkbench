@@ -2,13 +2,8 @@
 
 Good ideas for future versions of PcWorkbench, not started yet, in the order we plan to build them.
 
-Already built from this list: the dust and thermal-paste detector (Cooling health on the Hardware monitor page), the Privacy radar, the Crash explainer (Crashes page), web answers in the command bar, Who's my PC talking to (Connections page), Power and electricity cost, Game session reports, and Ask your PC (local AI).
+Already built from this list: the dust and thermal-paste detector (Cooling health on the Hardware monitor page), the Privacy radar, the Crash explainer (Crashes page), web answers in the command bar, Who's my PC talking to (Connections page), Power and electricity cost, Game session reports, Ask your PC (local AI), and the Phone remote.
 
 ## Priority
 
-| # | Idea | Effort | Why this position |
-|---|---|---|---|
-| 1 | Phone remote | Medium–large | Cool, but used less often and needs careful security (pairing, home network only) |
-
-## 1. Phone remote
-A small page served on the home network, opened by scanning a QR code: see temps, end a stuck program, mute, lock or sleep the PC, start a cleanup. Local network only, protected by a pairing code.
+The list is empty for now. Add agreed ideas here.

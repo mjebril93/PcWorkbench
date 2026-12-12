@@ -121,6 +121,9 @@ public partial class App : Application
                 services.AddSingleton<AskService>();
                 services.AddSingleton<AskViewModel>();
                 services.AddSingleton<AskPage>();
+                services.AddSingleton<RemoteServer>();
+                services.AddSingleton<RemoteViewModel>();
+                services.AddSingleton<RemotePage>();
                 services.AddSingleton<CrashesViewModel>();
                 services.AddSingleton<CrashesPage>();
                 services.AddSingleton<PrivacyPage>();
@@ -235,6 +238,7 @@ public partial class App : Application
             ShowMainWindow(typeof(GamesPage));
         };
         games.Start();
+        _host.Services.GetRequiredService<RemoteServer>().StartIfEnabled();
         var crashWatcher = _host.Services.GetRequiredService<CrashWatcher>();
         crashWatcher.ShowRequested += (_, _) => ShowMainWindow(typeof(CrashesPage));
         crashWatcher.Start();
@@ -404,6 +408,7 @@ public partial class App : Application
             _host.Services.GetService<CrashWatcher>()?.Dispose();
             _host.Services.GetService<ConnectionService>()?.Dispose();
             _host.Services.GetService<AskService>()?.Dispose();
+            _host.Services.GetService<RemoteServer>()?.Dispose();
             _host.Services.GetService<MouseService>()?.Dispose();
             await _host.StopAsync(TimeSpan.FromSeconds(2));
             _host.Dispose();

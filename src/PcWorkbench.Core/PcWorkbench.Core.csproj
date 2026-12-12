@@ -19,6 +19,8 @@
   <ItemGroup>
     <!-- IP-to-country list from DB-IP (CC BY 4.0); refresh with tools\update-ip-country.ps1 -->
     <EmbeddedResource Include="Connections\ip-country.bin.gz" LogicalName="PcWorkbench.Core.Connections.ip-country.bin.gz" WithCulture="false" />
+    <EmbeddedResource Include="Remote\phone.html" LogicalName="PcWorkbench.Core.Remote.phone.html" />
+    <EmbeddedResource Include="Remote\pair.html" LogicalName="PcWorkbench.Core.Remote.pair.html" />
   </ItemGroup>
 
 </Project>

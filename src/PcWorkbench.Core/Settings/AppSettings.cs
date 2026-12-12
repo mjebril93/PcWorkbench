@@ -65,6 +65,12 @@ public sealed class AppSettings
     /// <summary>When Ask your PC is set up, also write a short answer above command bar web results (on this PC).</summary>
     public bool AiWebAnswers { get; set; } = true;
 
+    /// <summary>The phone remote is on (started with PcWorkbench when running as administrator).</summary>
+    public bool RemoteEnabled { get; set; }
+
+    /// <summary>The phone remote's port on the home network.</summary>
+    public int RemotePort { get; set; } = 8765;
+
     /// <summary>Programs the user marked as games ("Add a game") and as not games.</summary>
     public string[] GamesIncluded { get; set; } = [];
     public string[] GamesExcluded { get; set; } = [];

@@ -65,6 +65,7 @@ The owner is often using the PC while you work. When checking the app visually:
   - `PCWORKBENCH_NO_ACTIVATE=1` (never takes focus)
   - `PCWORKBENCH_NO_MOUSE_HOOK=1` (doesn't touch the mouse)
   - `PCWORKBENCH_INSTANCE_SUFFIX=.claude-test` (doesn't hand off to, or get commands from, the owner's copy)
+- Phone remote: `PCWORKBENCH_REMOTE_LOCALHOST=1` makes the test copy listen on localhost only (no admin, no firewall rule), so the phone page can be opened at `http://localhost:8765/` in a browser on this PC. Never press its sound or power buttons (they act on the real PC).
 - To see a page full of crashes on a PC that has none, also set `PCWORKBENCH_CRASH_SAMPLES=<file.json>` (a list of crash records; the Crashes page, Dashboard and command bar show those instead).
 - Open pages with `--page <Name>`, the command bar with `--command "<query>"`. Press buttons only through UI Automation patterns, never with mouse clicks.
 - Capture only the app's window with `PrintWindow`, never the whole screen. Close with `CloseMainWindow` so no ghost tray icon is left.

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101418">
+<title>PcWorkbench remote: pair this phone</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px;
+         font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #101418; color: #e8edf2; }
+  main { width: 100%; max-width: 380px; }
+  h1 { font-size: 24px; margin: 0 0 8px; }
+  p { color: #9aa7b4; margin: 0 0 20px; }
+  form { display: flex; flex-direction: column; gap: 12px; }
+  input { font: 600 28px/1 ui-monospace, "Cascadia Mono", monospace; letter-spacing: 8px; text-align: center; padding: 14px;
+          border-radius: 12px; border: 1px solid #2c3640; background: #171d23; color: #fff; width: 100%; }
+  input:focus { outline: 2px solid #3b82f6; border-color: transparent; }
+  button { font: 600 17px system-ui, sans-serif; padding: 14px; border: 0; border-radius: 12px; background: #3b82f6; color: #fff; }
+  .error { background: #3a1d20; color: #ffb4b4; padding: 10px 12px; border-radius: 10px; margin-bottom: 16px; }
+  .error:empty { display: none; }
+  small { display: block; margin-top: 20px; color: #6f7c89; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Pair this phone</h1>
+  <p>On the PC, open <b>PcWorkbench → Phone remote</b> and scan the QR code, or type the 6-digit code shown there.</p>
+  <div class="error">{{error}}</div>
+  <form method="post" action="/pair" autocomplete="off">
+    <input name="code" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" placeholder="000000" required autofocus aria-label="Pairing code">
+    <button type="submit">Pair</button>
+  </form>
+  <small>Works only on your home network. Nothing goes through the internet.</small>
+</main>
+</body>
+</html>

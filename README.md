@@ -36,6 +36,7 @@ Built with C# / WPF on .NET 10.
 - **Sentinel:** notices when something adds itself to startup, installs a service, schedules a task, changes the hosts file, or a new app uses your mic, camera or location
 - **File unlocker:** shows which program is locking a file and can close it or delete the file at next restart
 - **Right-click menu manager:** hide clutter that apps add to Explorer's context menu
+- **Phone remote:** control the PC from your phone's browser on your home network: temperatures, load, memory, power use and the game you're playing, end a stuck program, volume and media keys, lock, sleep, restart or shut down (ending and power actions ask on the phone first). Off until you turn it on; pair a phone once by scanning a QR code. Only paired phones on your home network can connect, nothing goes through the internet, and paired phones can be removed any time. Needs administrator, and Windows must treat the network as Private
 - **Mouse:** button remapping, macros and per-app profiles (from MouseMaster)
 - **Command bar:** press **Alt+Shift+Space** anywhere and type things like `temps`, `kill chrome`, `flush dns`, `what happened at 3pm` or `why did my pc crash`. Start with `?` or `search` to look something up online (`? how tall is the eiffel tower`): the top web results from DuckDuckGo with their snippets (ads left out), plus a one-line answer written on the PC from those results when Ask your PC is set up, and Google or DuckDuckGo one Enter away. Nothing else you type leaves the PC, and no account or key is needed
 

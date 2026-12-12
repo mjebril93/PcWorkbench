@@ -35,6 +35,7 @@ public partial class CommandBarViewModel : ObservableObject
     private static readonly PageEntry[] Pages =
     [
         new("Dashboard", typeof(DashboardPage), SymbolRegular.Home24, ["home", "overview", "system info"]),
+        new("Phone remote", typeof(RemotePage), SymbolRegular.Phone24, ["phone", "remote", "control from phone", "qr code", "pair phone", "mobile"]),
         new("Ask your PC", typeof(AskPage), SymbolRegular.BrainCircuit24, ["ask", "ai", "assistant", "question", "local ai", "chat"]),
         new("Hardware monitor", typeof(MonitorPage), SymbolRegular.Temperature24, ["temps", "temperature", "sensors", "fans"]),
         new("Privacy radar", typeof(PrivacyPage), SymbolRegular.Eye24, ["privacy", "microphone", "mic", "camera", "webcam", "location", "spy"]),
