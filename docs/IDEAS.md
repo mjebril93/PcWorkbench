@@ -2,20 +2,16 @@
 
 Good ideas for future versions of PcWorkbench, not started yet, in the order we plan to build them.
 
-Already built from this list: the dust and thermal-paste detector (Cooling health on the Hardware monitor page), the Privacy radar, the Crash explainer (Crashes page), web answers in the command bar, Who's my PC talking to (Connections page) and Power and electricity cost.
+Already built from this list: the dust and thermal-paste detector (Cooling health on the Hardware monitor page), the Privacy radar, the Crash explainer (Crashes page), web answers in the command bar, Who's my PC talking to (Connections page), Power and electricity cost, and Game session reports.
 
 ## Priority
 
 | # | Idea | Effort | Why this position |
 |---|---|---|---|
-| 1 | Game session reports | Medium | Fun for gaming; detecting games reliably takes some work |
-| 2 | Ask your PC (local AI) | Large | Most impressive, but needs a model runtime and download; better once crash, network and power data exist for it to explain |
-| 3 | Phone remote | Medium–large | Cool, but used less often and needs careful security (pairing, home network only) |
+| 1 | Ask your PC (local AI) | Large | Most impressive, but needs a model runtime and download; better once crash, network and power data exist for it to explain |
+| 2 | Phone remote | Medium–large | Cool, but used less often and needs careful security (pairing, home network only) |
 
-## 1. Game session reports
-Detect when a game starts; record temperatures, thermal throttling (clock drops) and which background apps used CPU. When the game closes, show a one-page summary.
-
-## 2. Ask your PC (local AI)
+## 1. Ask your PC (local AI)
 Ask questions in the command bar in plain words, such as "why was my PC slow last night?" or "what's using my internet?", answered from PcWorkbench's own data (Timeline, processes, Sentinel, crashes, network).
 
 Must be **fully free and lightweight**:
@@ -25,5 +21,5 @@ Must be **fully free and lightweight**:
 - Most answers come from PcWorkbench's data itself; the model only words them, so even a small model stays accurate.
 - Could also turn the command bar's web results (`? …`) into a short answer, still on the PC.
 
-## 3. Phone remote
+## 2. Phone remote
 A small page served on the home network, opened by scanning a QR code: see temps, end a stuck program, mute, lock or sleep the PC, start a cleanup. Local network only, protected by a pairing code.

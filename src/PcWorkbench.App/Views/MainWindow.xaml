@@ -162,6 +162,11 @@
                         <ui:SymbolIcon Symbol="Flash24" />
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
+                <ui:NavigationViewItem Content="Game reports" TargetPageType="{x:Type pages:GamesPage}">
+                    <ui:NavigationViewItem.Icon>
+                        <ui:SymbolIcon Symbol="Games24" />
+                    </ui:NavigationViewItem.Icon>
+                </ui:NavigationViewItem>
                 <ui:NavigationViewItem Content="Battery" TargetPageType="{x:Type pages:BatteryPage}" Visibility="{Binding BatteryVisibility}">
                     <ui:NavigationViewItem.Icon>
                         <ui:SymbolIcon Symbol="Battery1024" />

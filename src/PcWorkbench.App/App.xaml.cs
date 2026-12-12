@@ -102,6 +102,13 @@ public partial class App : Application
                 services.AddSingleton<EnergyRecorder>();
                 services.AddSingleton<PowerViewModel>();
                 services.AddSingleton<PowerPage>();
+                services.AddSingleton(_ => new PcWorkbench.Core.Games.GameReportStore(System.IO.Path.Combine(
+                    Environment.GetEnvironmentVariable("PCWORKBENCH_SETTINGS_DIR") is { Length: > 0 } gdir
+                        ? gdir : System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PcWorkbench"),
+                    "games.json")));
+                services.AddSingleton<GameWatcher>();
+                services.AddSingleton<GamesViewModel>();
+                services.AddSingleton<GamesPage>();
                 services.AddSingleton(_ => new ThermalHistoryStore(
                     Environment.GetEnvironmentVariable("PCWORKBENCH_SETTINGS_DIR") is { Length: > 0 } thdir ? System.IO.Path.Combine(thdir, "thermal-history.jsonl") : null));
                 services.AddSingleton<CoolingWatcher>();
@@ -218,6 +225,13 @@ public partial class App : Application
         var cooling = _host.Services.GetRequiredService<CoolingWatcher>();
         cooling.ShowRequested += (_, _) => ShowMainWindow(typeof(MonitorPage));
         cooling.Start();
+        var games = _host.Services.GetRequiredService<GameWatcher>();
+        games.ShowRequested += (_, id) =>
+        {
+            _host.Services.GetRequiredService<GamesViewModel>().Select(id);
+            ShowMainWindow(typeof(GamesPage));
+        };
+        games.Start();
         var crashWatcher = _host.Services.GetRequiredService<CrashWatcher>();
         crashWatcher.ShowRequested += (_, _) => ShowMainWindow(typeof(CrashesPage));
         crashWatcher.Start();
@@ -380,6 +394,7 @@ public partial class App : Application
             _host.Services.GetService<TrayService>()?.Dispose();
             _host.Services.GetService<HotkeyService>()?.Dispose();
             _host.Services.GetService<SentinelWatcher>()?.Dispose();
+            _host.Services.GetService<GameWatcher>()?.Dispose();
             _host.Services.GetService<EnergyRecorder>()?.Dispose();
             _host.Services.GetService<TimelineRecorder>()?.Dispose();
             _host.Services.GetService<CoolingWatcher>()?.Dispose();

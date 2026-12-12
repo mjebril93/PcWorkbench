@@ -35,6 +35,7 @@ public partial class CommandBarViewModel : ObservableObject
         new("Dashboard", typeof(DashboardPage), SymbolRegular.Home24, ["home", "overview", "system info"]),
         new("Hardware monitor", typeof(MonitorPage), SymbolRegular.Temperature24, ["temps", "temperature", "sensors", "fans"]),
         new("Privacy radar", typeof(PrivacyPage), SymbolRegular.Eye24, ["privacy", "microphone", "mic", "camera", "webcam", "location", "spy"]),
+        new("Game reports", typeof(GamesPage), SymbolRegular.Games24, ["games", "gaming", "fps", "stutter", "game session", "throttling", "1% low"]),
         new("Power and cost", typeof(PowerPage), SymbolRegular.Flash24, ["power", "electricity", "energy", "kwh", "watts", "power bill", "electricity cost"]),
         new("Connections", typeof(ConnectionsPage), SymbolRegular.Globe24, ["who's my pc talking to", "connections", "firewall", "block app", "bandwidth", "data usage", "countries", "servers"]),
         new("Junk cleaner", typeof(CleanerPage), SymbolRegular.Broom24, ["clean", "junk", "temp files", "cache"]),
@@ -451,6 +452,7 @@ public partial class CommandBarViewModel : ObservableObject
             new("What changed", ["sentinel", "changes", "anything new", "new startup"], SentinelAnswer),
             new("Cooling health", ["dust", "cooling", "thermal paste", "fans dirty", "overheating"], CoolingAnswer),
             new("Mic and camera", ["who used my mic", "who used my camera", "mic", "camera", "webcam", "location used"], PrivacyAnswer),
+            new("Last game", ["last game", "how did my game run", "game report", "my fps", "was it throttling"], GameAnswer),
             new("Electricity cost", ["how much power", "power usage", "electricity", "energy use", "what does my pc cost", "kwh", "watts now"], PowerAnswer),
             new("Who's using the internet", ["what's using my internet", "whats using my internet", "who is using my internet", "using my internet", "who's my pc talking to", "using data", "bandwidth"], ConnectionsAnswer),
             new("Why did my PC crash", ["crash", "crashes", "crashed", "blue screen", "bsod", "why did it restart", "stability"], CrashAnswer),
@@ -643,6 +645,21 @@ public partial class CommandBarViewModel : ObservableObject
         }
 
         static string Cap(string s) => char.ToUpperInvariant(s[0]) + s[1..];
+    }
+
+    private IEnumerable<CommandItem> GameAnswer()
+    {
+        var games = _services.GetRequiredService<PcWorkbench.App.Services.GameWatcher>();
+        if (games.NowPlaying is { } now)
+            yield return Info($"Recording {now} now", "The report appears when the game closes", SymbolRegular.Games24, typeof(GamesPage));
+        var last = games.Store.All.FirstOrDefault();
+        if (last is null)
+        {
+            if (games.NowPlaying is null)
+                yield return Info("No game sessions recorded yet", "Play something; PcWorkbench records it in the background", SymbolRegular.Games24, typeof(GamesPage));
+            yield break;
+        }
+        yield return Info($"{last.Name}: {PcWorkbench.Core.Games.GameReportBuilder.Headline(last)}", last.Findings.FirstOrDefault(), SymbolRegular.Games24, typeof(GamesPage));
     }
 
     private IEnumerable<CommandItem> PowerAnswer()

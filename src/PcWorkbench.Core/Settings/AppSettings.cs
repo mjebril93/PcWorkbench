@@ -53,5 +53,15 @@ public sealed class AppSettings
     /// <summary>Estimated watts for everything sensors don't measure (motherboard, memory, drives, fans); null = automatic.</summary>
     public double? RestOfPcWatts { get; set; }
 
+    /// <summary>Record a report for each game session.</summary>
+    public bool GameReportsEnabled { get; set; } = true;
+
+    /// <summary>Show a notification with the report when a game closes (sessions over 5 minutes).</summary>
+    public bool GameReportNotify { get; set; } = true;
+
+    /// <summary>Programs the user marked as games ("Add a game") and as not games.</summary>
+    public string[] GamesIncluded { get; set; } = [];
+    public string[] GamesExcluded { get; set; } = [];
+
     public AppSettings Clone() => (AppSettings)MemberwiseClone();
 }
