@@ -2,24 +2,16 @@
 
 Good ideas for future versions of PcWorkbench, not started yet, in the order we plan to build them.
 
-Already built from this list: the dust and thermal-paste detector (Cooling health on the Hardware monitor page), the Privacy radar, the Crash explainer (Crashes page), web answers in the command bar, Who's my PC talking to (Connections page), Power and electricity cost, and Game session reports.
+Already built from this list: the dust and thermal-paste detector (Cooling health on the Hardware monitor page), the Privacy radar, the Crash explainer (Crashes page), web answers in the command bar, Who's my PC talking to (Connections page), Power and electricity cost, Game session reports, and Ask your PC (local AI).
 
 ## Priority
 
 | # | Idea | Effort | Why this position |
 |---|---|---|---|
-| 1 | Ask your PC (local AI) | Large | Most impressive, but needs a model runtime and download; better once crash, network and power data exist for it to explain |
-| 2 | Phone remote | Medium–large | Cool, but used less often and needs careful security (pairing, home network only) |
+| 1 | Phone remote | Medium–large | Cool, but used less often and needs careful security (pairing, home network only) |
 
-## 1. Ask your PC (local AI)
-Ask questions in the command bar in plain words, such as "why was my PC slow last night?" or "what's using my internet?", answered from PcWorkbench's own data (Timeline, processes, Sentinel, crashes, network).
+## Later for Ask your PC
+- Turn the command bar's web results (`? …`) into a short answer, still on the PC.
 
-Must be **fully free and lightweight**:
-- Runs on the PC itself: no account, no API key, no subscription, nothing sent online.
-- A small open model (around 0.5–1.5 billion parameters, quantized, roughly 0.4–1 GB) downloaded only if you turn the feature on, and removable with one click.
-- Loaded only while a question is being answered, then unloaded, so it uses no memory in the background. Uses the GPU when available, otherwise the CPU.
-- Most answers come from PcWorkbench's data itself; the model only words them, so even a small model stays accurate.
-- Could also turn the command bar's web results (`? …`) into a short answer, still on the PC.
-
-## 2. Phone remote
+## 1. Phone remote
 A small page served on the home network, opened by scanning a QR code: see temps, end a stuck program, mute, lock or sleep the PC, start a cleanup. Local network only, protected by a pairing code.

@@ -118,6 +118,9 @@ public partial class App : Application
                 services.AddSingleton<ConnectionsViewModel>();
                 services.AddSingleton<CrashService>();
                 services.AddSingleton<CrashWatcher>();
+                services.AddSingleton<AskService>();
+                services.AddSingleton<AskViewModel>();
+                services.AddSingleton<AskPage>();
                 services.AddSingleton<CrashesViewModel>();
                 services.AddSingleton<CrashesPage>();
                 services.AddSingleton<PrivacyPage>();
@@ -400,6 +403,7 @@ public partial class App : Application
             _host.Services.GetService<CoolingWatcher>()?.Dispose();
             _host.Services.GetService<CrashWatcher>()?.Dispose();
             _host.Services.GetService<ConnectionService>()?.Dispose();
+            _host.Services.GetService<AskService>()?.Dispose();
             _host.Services.GetService<MouseService>()?.Dispose();
             await _host.StopAsync(TimeSpan.FromSeconds(2));
             _host.Dispose();

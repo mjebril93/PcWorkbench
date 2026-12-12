@@ -23,6 +23,8 @@ public partial class CommandItem : ObservableObject
     public required Func<Task<CommandResult>> Run { get; init; }
     /// <summary>Show the subtitle on up to three lines (web answers) instead of one.</summary>
     public bool Wrap { get; init; }
+    /// <summary>Show the subtitle on up to eight lines (Ask your PC answers).</summary>
+    public bool Tall { get; init; }
 
     [ObservableProperty] private bool _armed;
 

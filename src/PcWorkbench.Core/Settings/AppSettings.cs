@@ -59,6 +59,9 @@ public sealed class AppSettings
     /// <summary>Show a notification with the report when a game closes (sessions over 5 minutes).</summary>
     public bool GameReportNotify { get; set; } = true;
 
+    /// <summary>The "Ask your PC" model the user chose (an id from AiCatalog); null until they set it up.</summary>
+    public string? AiModel { get; set; }
+
     /// <summary>Programs the user marked as games ("Add a game") and as not games.</summary>
     public string[] GamesIncluded { get; set; } = [];
     public string[] GamesExcluded { get; set; } = [];

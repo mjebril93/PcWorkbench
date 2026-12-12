@@ -4,8 +4,10 @@ using System.IO;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.DependencyInjection;
+using PcWorkbench.App.Services;
 using PcWorkbench.App.ViewModels;
 using PcWorkbench.App.Views.Pages;
+using PcWorkbench.Core.Ask;
 using PcWorkbench.Core.Battery;
 using PcWorkbench.Core.CommandBar;
 using PcWorkbench.Core.Common;
@@ -33,6 +35,7 @@ public partial class CommandBarViewModel : ObservableObject
     private static readonly PageEntry[] Pages =
     [
         new("Dashboard", typeof(DashboardPage), SymbolRegular.Home24, ["home", "overview", "system info"]),
+        new("Ask your PC", typeof(AskPage), SymbolRegular.BrainCircuit24, ["ask", "ai", "assistant", "question", "local ai", "chat"]),
         new("Hardware monitor", typeof(MonitorPage), SymbolRegular.Temperature24, ["temps", "temperature", "sensors", "fans"]),
         new("Privacy radar", typeof(PrivacyPage), SymbolRegular.Eye24, ["privacy", "microphone", "mic", "camera", "webcam", "location", "spy"]),
         new("Game reports", typeof(GamesPage), SymbolRegular.Games24, ["games", "gaming", "fps", "stutter", "game session", "throttling", "1% low"]),
@@ -78,6 +81,15 @@ public partial class CommandBarViewModel : ObservableObject
     private CancellationTokenSource? _webCts;
     private string? _webPending;
     private (string Query, WebResult Result)? _webLast;
+    private sealed class AskState
+    {
+        public required string Question;
+        public string Answer = "";
+        public bool Done;
+        public string? Error;
+        public CancellationTokenSource Cts = new();
+    }
+    private AskState? _askState;
 
     public CommandBarViewModel(IServiceProvider services)
     {
@@ -240,6 +252,8 @@ public partial class CommandBarViewModel : ObservableObject
             if (text == "?") return list;
         }
 
+        if (AskRouter.LooksLikeQuestion(text)) list.Add(AskItem(text));
+
         if (Calculator.LooksLikeMath(text) && Calculator.Evaluate(text) is { } value)
         {
             string shown = Calculator.Format(value);
@@ -389,6 +403,83 @@ public partial class CommandBarViewModel : ObservableObject
                 });
             }
             catch (OperationCanceledException) { }
+        });
+    }
+
+    // ---------------------------------------------------------------- Ask your PC
+
+    private CommandItem AskItem(string question)
+    {
+        var ask = _services.GetRequiredService<AskService>();
+        if (!ask.IsReady)
+            return new CommandItem
+            {
+                Title = "Ask your PC", Subtitle = "Answers questions like this one, privately on this PC. Enter to set it up (one download)",
+                Icon = SymbolRegular.BrainCircuit24, Kind = "AI", Score = 1500,
+                Run = () => { Open(typeof(AskPage)); return Task.FromResult(CommandResult.Done); },
+            };
+        var state = _askState is { } st && st.Question.Equals(question, StringComparison.OrdinalIgnoreCase) ? st : null;
+        if (state is null)
+            return new CommandItem
+            {
+                Title = "Ask your PC", Subtitle = "Enter to answer from PcWorkbench's records, on this PC (nothing is sent online)",
+                Icon = SymbolRegular.BrainCircuit24, Kind = "AI", Score = 2500,
+                Run = () => { StartAsk(question); return Task.FromResult(new CommandResult(null, false)); },
+            };
+        string shown = state.Error ?? (state.Answer.Length > 0 ? state.Answer : "Thinking on this PC…");
+        return new CommandItem
+        {
+            Title = state.Done ? "Ask your PC" : "Ask your PC: answering…", Subtitle = shown, Tall = true,
+            Icon = SymbolRegular.BrainCircuit24, Kind = "AI", Score = 2500,
+            Run = () =>
+            {
+                // Enter on a finished answer opens the page with the details (what the answer was based on).
+                if (!state.Done) return Task.FromResult(new CommandResult(null, false));
+                _services.GetRequiredService<AskViewModel>().AskFromElsewhere(question);
+                Open(typeof(AskPage));
+                return Task.FromResult(CommandResult.Done);
+            },
+        };
+    }
+
+    private void StartAsk(string question)
+    {
+        _askState?.Cts.Cancel();
+        var state = _askState = new AskState { Question = question };
+        var ask = _services.GetRequiredService<AskService>();
+        var dispatcher = Application.Current.Dispatcher;
+        void Update() => dispatcher.BeginInvoke(() =>
+        {
+            if (_askState == state && AskRouter.LooksLikeQuestion(Query.Trim()) && Query.Trim().Equals(question, StringComparison.OrdinalIgnoreCase))
+                Rebuild(keepSelection: true);
+        });
+        Rebuild(keepSelection: true);
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                var facts = await ask.GatherAsync(question, state.Cts.Token);
+                var sb = new System.Text.StringBuilder();
+                var last = DateTime.MinValue;
+                await foreach (var piece in ask.AnswerAsync(question, facts, state.Cts.Token))
+                {
+                    sb.Append(piece);
+                    state.Answer = AskPrompt.Clean(sb.ToString());
+                    if (DateTime.Now - last > TimeSpan.FromMilliseconds(120)) { last = DateTime.Now; Update(); }
+                }
+                if (state.Answer.Length == 0) state.Answer = "No answer came back. Try asking in other words.";
+                state.Answer += "   (Enter: open with details)";
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            catch (Exception e)
+            {
+                state.Error = "Couldn't answer: " + e.Message;
+            }
+            state.Done = true;
+            Update();
         });
     }
 
