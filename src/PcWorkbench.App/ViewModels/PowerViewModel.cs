@@ -182,7 +182,7 @@ public partial class PowerViewModel : ObservableObject
         var top = EnergySummary.TopPrograms(period);
         double topMax = top.Count > 0 ? top[0].Wh : 1;
         foreach (var (name, wh) in top)
-            Programs.Add(new ProgramEnergyRow(PcWorkbench.Core.Privacy.PrivacyRadar.TidyExeName(System.IO.Path.GetFileNameWithoutExtension(name)),
+            Programs.Add(new ProgramEnergyRow(PcWorkbench.Core.Timeline.TimelineAnalysis.Friendly(System.IO.Path.GetFileName(name)),
                 EnergySummary.FormatEnergy(wh), Cost(wh), wh / topMax));
         HasPrograms = Programs.Count > 0;
 

@@ -144,6 +144,16 @@ public class RemoteTests
     }
 
     [Fact]
+    public void Pair_link_without_a_code_goes_home()
+    {
+        var (api, _, devices, _) = Setup();
+        var r = api.Handle(Req("GET", "/pair"));
+        Assert.Equal(303, r.Status);
+        Assert.Equal("/", r.Location);
+        Assert.Empty(devices.All);
+    }
+
+    [Fact]
     public void Typing_a_wrong_code_shows_why()
     {
         var (api, _, devices, _) = Setup();
@@ -169,6 +179,8 @@ public class RemoteTests
         Assert.Equal(200, r.Status);
         Assert.Equal(["mute"], pc.Ran);
         Assert.Contains("Mute on/off", pc.Logged);
+        api.Handle(Req("POST", "/api/end", key, """{"ids":"5:6","name":"Steam"}""", headers: FromPage));
+        Assert.Contains("Ended Steam", pc.Logged);
     }
 
     [Fact]

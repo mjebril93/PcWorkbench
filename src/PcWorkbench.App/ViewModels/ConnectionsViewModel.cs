@@ -39,7 +39,8 @@ public sealed partial class ConnectionAppItem : ObservableObject
     {
         Path = a.Path;
         Name = name;
-        int places = a.Places.Count;
+        int places = a.Places.Count(p => !p.IsLocal);
+        bool home = a.Places.Any(p => p.IsLocal);
         string where = a.Countries.Count switch
         {
             0 => "",
@@ -47,7 +48,9 @@ public sealed partial class ConnectionAppItem : ObservableObject
             <= 3 => " in " + string.Join(", ", a.Countries),
             _ => $" in {a.Countries.Count} countries",
         };
-        Detail = $"{places} place{(places == 1 ? "" : "s")}{where}" + (a.Path is null ? "" : "  ·  " + a.Path);
+        string count = places == 0 ? "Only your home network"
+            : $"{places} place{(places == 1 ? "" : "s")}{where}" + (home ? " + your home network" : "");
+        Detail = count + (a.Path is null ? "" : "  ·  " + a.Path);
         Amount = counting ? $"↑ {ByteSize.Format(a.Sent)}   ↓ {ByteSize.Format(a.Received)}" : $"{a.Connections} connection{(a.Connections == 1 ? "" : "s")}";
         HasNew = a.HasNew;
 

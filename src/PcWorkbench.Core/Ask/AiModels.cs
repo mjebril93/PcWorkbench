@@ -66,7 +66,7 @@ public static class AiCatalog
         if (pc.RamGb < model.MinRamGb) return $"Not a good fit: needs about {model.MinRamGb:0} GB of memory, this PC has {pc.RamGb:0} GB.";
         return Recommend(pc) == model
             ? $"Recommended for this PC ({speed})."
-            : model == Light ? $"Works, but this PC can run the Standard model ({speed})." : $"Possible, but may be slow on this PC ({speed}).";
+            : model == Light ? $"Works here too ({speed}), but Standard gives better answers on this PC." : $"Possible, but may be slow on this PC ({speed}).";
     }
 
     /// <summary>Total download for a model plus the engine pieces this PC needs.</summary>

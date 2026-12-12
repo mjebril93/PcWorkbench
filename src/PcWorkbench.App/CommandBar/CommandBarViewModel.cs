@@ -892,7 +892,7 @@ public partial class CommandBarViewModel : ObservableObject
             new("Empty Recycle Bin", ["recycle bin", "trash", "empty bin"], SymbolRegular.Delete24,
                 "Permanently deletes everything in the Recycle Bin. Enter again to confirm.",
                 async () => await Task.Run(SystemActions.EmptyRecycleBin) ? CommandResult.Say("Recycle Bin emptied.") : CommandResult.Say("Couldn't empty the Recycle Bin."),
-                () => SystemActions.RecycleBinSize() is var (bytes, n) && n > 0 ? $"{n:N0} items, {ByteSize.Format(bytes)}" : "Already empty"),
+                () => SystemActions.RecycleBinSize() is var (bytes, n) && n > 0 ? $"{n:N0} item{(n == 1 ? "" : "s")}, {ByteSize.Format(bytes)}" : "Already empty"),
             new("Scan for junk", ["clean junk", "junk", "clean up", "free space"], SymbolRegular.Broom24, null,
                 () => OpenAndRun<CleanerViewModel>(typeof(CleanerPage), vm => vm.ScanCommand)),
             new("Scan the registry", ["registry scan"], SymbolRegular.Wrench24, null,

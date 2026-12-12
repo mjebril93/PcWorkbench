@@ -131,7 +131,10 @@ public sealed class RemoteApi
             case ("GET", "/"):
                 return RemoteResponse.Html(200, device is null ? Page("pair.html").Replace("{{error}}", "") : Page("phone.html"));
             case ("GET", "/pair"):
-                return Pair(r, r.Query.GetValueOrDefault("code"));
+                // Without a code (an old bookmark, a paired phone) just go to the main page.
+                return string.IsNullOrWhiteSpace(r.Query.GetValueOrDefault("code"))
+                    ? new RemoteResponse(303, "text/plain", [], Location: "/")
+                    : Pair(r, r.Query.GetValueOrDefault("code"));
             case ("POST", "/pair"):
                 return Pair(r, FormValue(r.Body, "code"));
             case ("GET", "/manifest.json"):
@@ -165,8 +168,9 @@ public sealed class RemoteApi
                     if (ids.Count == 0) return RemoteResponse.Json(400, new { error = "Which program?" });
                     string name = root.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String ? n.GetString()! : "the program";
                     if (name.Length > 80) name = name[..80];
-                    _host.Log(device, $"Ended {name}");
-                    return RemoteResponse.Json(200, new { message = _host.End(ids, name) });
+                    string ended = _host.End(ids, name);   // throws with the reason when nothing could be ended
+                    _host.Log(device, ended);
+                    return RemoteResponse.Json(200, new { message = ended });
                 }
                 case "/api/forget":
                     _devices.Remove(device.Id);

@@ -172,7 +172,8 @@ public static class TimelineAnalysis
 
     /// <summary>A readable name for a program: known Windows parts get their real meaning, others lose ".exe".</summary>
     public static string Friendly(string exe) =>
-        Known.TryGetValue(exe, out var name) ? name : exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? exe[..^4] : exe;
+        Known.TryGetValue(exe, out var name) ? name
+        : Privacy.PrivacyRadar.TidyExeName(exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? exe[..^4] : exe);
 
     /// <summary>Picks the top programs from per-process CPU (averaged over the minute) and memory.</summary>
     public static IReadOnlyList<TopProcess> PickTop(IEnumerable<(string Name, double Cpu, double MemMb)> perProgram, int count = 5)

@@ -48,7 +48,7 @@ public partial class QuickActionsViewModel : ObservableObject
             Make("Scan for junk", SymbolRegular.Broom24, () => "Preview, then clean",
                 () => OpenAndRun<CleanerViewModel>(typeof(CleanerPage), vm => vm.ScanCommand)),
             Make("Empty Recycle Bin", SymbolRegular.Delete24,
-                () => SystemActions.RecycleBinSize() is var (bytes, n) && n > 0 ? $"{n:N0} items, {ByteSize.Format(bytes)}" : "Already empty",
+                () => SystemActions.RecycleBinSize() is var (bytes, n) && n > 0 ? $"{n:N0} item{(n == 1 ? "" : "s")}, {ByteSize.Format(bytes)}" : "Already empty",
                 EmptyRecycleBinAsync),
             Make("App updates", SymbolRegular.ArrowCircleUp24,
                 () => services.GetRequiredService<AppUpdatesViewModel>().AvailableCount is var n and >= 0
@@ -126,7 +126,7 @@ public partial class QuickActionsViewModel : ObservableObject
         var ask = new Wpf.Ui.Controls.MessageBox
         {
             Title = "Empty the Recycle Bin?",
-            Content = $"Permanently deletes {n:N0} items ({ByteSize.Format(bytes)}). This can't be undone.",
+            Content = $"Permanently deletes {n:N0} item{(n == 1 ? "" : "s")} ({ByteSize.Format(bytes)}). This can't be undone.",
             PrimaryButtonText = "Empty",
             CloseButtonText = "Cancel",
         };

@@ -99,7 +99,7 @@ public class AskTests
         Assert.Equal(AiCatalog.Standard, AiCatalog.Recommend(desktop));
         Assert.Equal(AiCatalog.Light, AiCatalog.Recommend(smallLaptop));
         Assert.StartsWith("Recommended for this PC (about 1 second", AiCatalog.Fit(AiCatalog.Standard, desktop));
-        Assert.StartsWith("Works, but this PC can run the Standard model", AiCatalog.Fit(AiCatalog.Light, desktop));
+        Assert.StartsWith("Works here too (under a second", AiCatalog.Fit(AiCatalog.Light, desktop));
         Assert.StartsWith("Not a good fit: needs about 6 GB", AiCatalog.Fit(AiCatalog.Standard, smallLaptop));
         Assert.True(AiCatalog.IsDedicated("AMD Radeon RX 6700 XT"));
         Assert.False(AiCatalog.IsDedicated("AMD Radeon(TM) Graphics"));
