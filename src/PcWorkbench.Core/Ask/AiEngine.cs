@@ -47,7 +47,8 @@ public sealed class AiEngine : IDisposable
     public static bool IsConfigured => _configured;
 
     /// <summary>Streams the answer piece by piece.</summary>
-    public async IAsyncEnumerable<string> AskAsync(string modelPath, string prompt, int maxTokens = 220, [EnumeratorCancellation] CancellationToken ct = default)
+    public async IAsyncEnumerable<string> AskAsync(string modelPath, string prompt, int maxTokens = 220, [EnumeratorCancellation] CancellationToken ct = default,
+        float temperature = 0.3f)
     {
         await _gate.WaitAsync(ct);
         try
@@ -59,7 +60,7 @@ public sealed class AiEngine : IDisposable
             {
                 MaxTokens = maxTokens,
                 AntiPrompts = ["<|im_end|>", "<|endoftext|>"],
-                SamplingPipeline = new DefaultSamplingPipeline { Temperature = 0.3f, TopP = 0.9f, RepeatPenalty = 1.1f },
+                SamplingPipeline = new DefaultSamplingPipeline { Temperature = temperature, TopP = 0.9f, RepeatPenalty = 1.1f },
             };
             await foreach (var piece in executor.InferAsync(prompt, inference, ct))
                 yield return piece;

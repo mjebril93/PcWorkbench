@@ -201,4 +201,17 @@ public class AskTests
             Directory.Delete(dir, true);
         }
     }
+
+    [Fact]
+    public void Web_answer_prompt_lists_results_and_none_means_no_answer()
+    {
+        var result = new PcWorkbench.Core.CommandBar.WebResult(null,
+            [new("Ryzen 5 5600 max temp", "Max temp is 90 °C.", "https://example.com/a", "example.com")]);
+        string p = AskPrompt.BuildWeb("ryzen 5 5600 max temp", result);
+        Assert.Contains("Search: ryzen 5 5600 max temp", p);
+        Assert.Contains("- Ryzen 5 5600 max temp (example.com): Max temp is 90 °C.", p);
+        Assert.Null(AskPrompt.CleanWeb("NONE<|im_end|>"));
+        Assert.Null(AskPrompt.CleanWeb("  "));
+        Assert.Equal("It can reach 90 °C.", AskPrompt.CleanWeb("\"It can reach **90 °C**.\""));
+    }
 }

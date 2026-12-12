@@ -65,6 +65,12 @@ public partial class AskViewModel : ObservableObject
     [ObservableProperty] private double _downloadPercent;
     [ObservableProperty] private string _downloadText = "";
     [ObservableProperty] private string? _error;
+    [ObservableProperty] private bool _webAnswers;
+
+    partial void OnWebAnswersChanged(bool value)
+    {
+        if (_settings.Current.AiWebAnswers != value) _settings.Update(s => s.AiWebAnswers = value);
+    }
 
     public void Activate() => Refresh();
 
@@ -91,6 +97,7 @@ public partial class AskViewModel : ObservableObject
             });
         }
         IsReady = active is not null;
+        WebAnswers = _settings.Current.AiWebAnswers;
         string where = gpu ? $"your graphics card ({setup.GraphicsCard})" : "your processor";
         SetupText = $"Ask questions about your PC in your own words. A small AI model runs on this PC: nothing you ask is sent online, " +
                     $"and there's no account or key. It answers from what PcWorkbench has recorded (Timeline, Crashes, Connections, Power, Game reports), " +

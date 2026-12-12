@@ -90,6 +90,21 @@
                     </StackPanel>
                 </ui:Card>
 
+                <ui:Card Padding="14,10" Margin="0,4,0,8" Visibility="{Binding IsReady, Converter={StaticResource BoolToVisible}}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,12,0">
+                            <TextBlock Style="{StaticResource TextPrimary}" FontSize="14" Text="Short answers for web searches" />
+                            <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"
+                                       Text="When you search in the command bar (? …), the model reads the top results and writes a one-line answer above them, on this PC." />
+                        </StackPanel>
+                        <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding WebAnswers}" />
+                    </Grid>
+                </ui:Card>
+
                 <TextBlock Style="{StaticResource TextPrimary}" FontSize="15" FontWeight="SemiBold" Margin="0,12,0,6" Text="Model" />
 
                 <StackPanel Margin="0,0,0,8" Visibility="{Binding IsDownloading, Converter={StaticResource BoolToVisible}}">

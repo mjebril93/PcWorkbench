@@ -17,7 +17,7 @@ public sealed record WebResult(WebAnswer? Answer, IReadOnlyList<WebLink> Links)
 
 /// <summary>
 /// Web answers for the command bar. Only text the user marks as a search ("? …" or "search …") is ever sent online,
-/// and only to free services that need no key: DuckDuckGo's instant answers and Wikipedia.
+/// and only to DuckDuckGo (its plain results page and instant answers) and Wikipedia, which need no account or key.
 /// </summary>
 public static partial class WebSearch
 {
@@ -42,6 +42,9 @@ public static partial class WebSearch
 
     public static string GoogleUrl(string query) => "https://www.google.com/search?q=" + Uri.EscapeDataString(query);
     public static string DuckDuckGoUrl(string query) => "https://duckduckgo.com/?q=" + Uri.EscapeDataString(query);
+
+    /// <summary>DuckDuckGo's plain HTML results page (the no-JavaScript version), asked with a form post.</summary>
+    public const string DuckDuckGoHtml = "https://html.duckduckgo.com/html/";
 
     public static string DuckDuckGoApi(string query) =>
         "https://api.duckduckgo.com/?q=" + Uri.EscapeDataString(query) + "&format=json&no_html=1&skip_disambig=1&no_redirect=1";
@@ -96,6 +99,52 @@ public static partial class WebSearch
         }
     }
 
+    /// <summary>
+    /// Real web results from DuckDuckGo's plain results page: title, link and snippet for each, ads left out.
+    /// Returns null when the page isn't a results page (e.g. DuckDuckGo asked for a check), so the caller can fall back.
+    /// </summary>
+    public static IReadOnlyList<WebLink>? ParseDuckDuckGoHtml(string html, int max = 6)
+    {
+        if (!html.Contains("result__a", StringComparison.Ordinal))
+            return html.Contains("no-results", StringComparison.Ordinal) ? [] : null;
+        var links = new List<WebLink>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var block in html.Split("<div class=\"result ", StringSplitOptions.None).Skip(1))
+        {
+            if (links.Count >= max) break;
+            if (block.Contains("result--ad", StringComparison.Ordinal)) continue;
+            var a = ResultLink().Match(block);
+            if (!a.Success) continue;
+            string? url = RealUrl(WebUtility.HtmlDecode(a.Groups["href"].Value));
+            if (url is null || !seen.Add(url.TrimEnd('/'))) continue;
+            string title = StripHtml(a.Groups["title"].Value);
+            if (title.Length == 0) continue;
+            var sn = ResultSnippet().Match(block);
+            string? snippet = sn.Success ? StripHtml(sn.Groups["text"].Value) : null;
+            links.Add(new WebLink(title, string.IsNullOrEmpty(snippet) ? null : snippet, url, SiteName(url)));
+        }
+        return links;
+    }
+
+    /// <summary>Result links are either direct or DuckDuckGo redirects ("//duckduckgo.com/l/?uddg=…"); ads go through y.js.</summary>
+    private static string? RealUrl(string href)
+    {
+        if (href.StartsWith("//", StringComparison.Ordinal)) href = "https:" + href;
+        if (!Uri.TryCreate(href, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https")) return null;
+        if (uri.Host.EndsWith("duckduckgo.com", StringComparison.OrdinalIgnoreCase))
+        {
+            if (uri.AbsolutePath.StartsWith("/y.js", StringComparison.Ordinal)) return null;   // an ad
+            var m = Uddg().Match(uri.Query);
+            if (!m.Success) return null;
+            return RealUrl(Uri.UnescapeDataString(m.Groups[1].Value));
+        }
+        return uri.ToString();
+    }
+
+    /// <summary>"www.tomshardware.com" → "tomshardware.com", shown as the result's source.</summary>
+    public static string SiteName(string url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var u) ? (u.Host.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? u.Host[4..] : u.Host) : "Web";
+
     /// <summary>DuckDuckGo topic text starts with the page name (the last part of its URL); split it off as the title.</summary>
     private static (string Title, string? Snippet) SplitTopic(string text, string url)
     {
@@ -140,17 +189,18 @@ public static partial class WebSearch
 
     /// <summary>
     /// The answer and up to <paramref name="maxLinks"/> links: DuckDuckGo's answer if it has one, otherwise the top
-    /// Wikipedia article's summary; links from Wikipedia search first, then DuckDuckGo topics, without repeating the
-    /// answer's own page.
+    /// Wikipedia article's summary. Links are the real web results when there are any; otherwise Wikipedia search,
+    /// then DuckDuckGo topics. The answer's own page isn't repeated.
     /// </summary>
-    public static WebResult Combine(WebResult duck, IReadOnlyList<WebLink> wikiSearch, WebAnswer? wikiSummary, int maxLinks = 3)
+    public static WebResult Combine(WebResult duck, IReadOnlyList<WebLink> wikiSearch, WebAnswer? wikiSummary, int maxLinks = 4,
+        IReadOnlyList<WebLink>? web = null)
     {
         var answer = duck.Answer ?? wikiSummary;
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if (answer?.Url is { } au) seen.Add(Normalize(au));
         if (answer is not null) seen.Add("t:" + answer.Title);
         var links = new List<WebLink>();
-        foreach (var l in wikiSearch.Concat(duck.Links))
+        foreach (var l in web is { Count: > 0 } ? web : wikiSearch.Concat(duck.Links))
         {
             if (links.Count >= maxLinks) break;
             if (!seen.Add(Normalize(l.Url)) || !seen.Add("t:" + l.Title)) continue;
@@ -174,6 +224,15 @@ public static partial class WebSearch
 
     private static string? Str(JsonElement e, string name) =>
         e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String && v.GetString() is { Length: > 0 } s ? s.Trim() : null;
+
+    [GeneratedRegex("""class="result__a"[^>]*?href="(?<href>[^"]+)"[^>]*>(?<title>.*?)</a>""", RegexOptions.Singleline)]
+    private static partial Regex ResultLink();
+
+    [GeneratedRegex("""class="result__snippet"[^>]*>(?<text>.*?)</(a|div|td)>""", RegexOptions.Singleline)]
+    private static partial Regex ResultSnippet();
+
+    [GeneratedRegex(@"[?&]uddg=([^&]+)")]
+    private static partial Regex Uddg();
 
     [GeneratedRegex("<[^>]+>")]
     private static partial Regex Tags();
@@ -210,19 +269,25 @@ public sealed class WebAnswerClient : IDisposable
         query = query.Trim();
         if (Cached(query) is { } hit) return hit;
 
+        var htmlTask = Post(WebSearch.DuckDuckGoHtml, query, ct);
         var duckTask = Get(WebSearch.DuckDuckGoApi(query), ct);
         var wikiTask = Get(WebSearch.WikipediaSearchApi(query), ct);
-        await Task.WhenAll(duckTask, wikiTask);
+        await Task.WhenAll(htmlTask, duckTask, wikiTask);
+        var web = htmlTask.Result is { } hj ? WebSearch.ParseDuckDuckGoHtml(hj) : null;
         var duck = duckTask.Result is { } dj ? WebSearch.ParseDuckDuckGo(dj) : WebResult.Empty;
         var wiki = wikiTask.Result is { } wj ? WebSearch.ParseWikipediaSearch(wj) : [];
 
+        // A Wikipedia summary only when the top web result is that Wikipedia article (or there are no web results),
+        // so "cheap ssd 2tb" doesn't get an encyclopedia article as its answer.
         WebAnswer? summary = null;
-        if (duck.Answer is null && wiki.Count > 0 && await Get(WebSearch.WikipediaSummaryApi(wiki[0].Title), ct) is { } sj)
+        bool wikiFits = wiki.Count > 0 && (web is not { Count: > 0 }
+            || web.Take(3).Any(l => l.Url.Contains("wikipedia.org/wiki/" + wiki[0].Title.Replace(' ', '_'), StringComparison.OrdinalIgnoreCase)));
+        if (duck.Answer is null && wikiFits && await Get(WebSearch.WikipediaSummaryApi(wiki[0].Title), ct) is { } sj)
             summary = WebSearch.ParseWikipediaSummary(sj);
 
-        var result = WebSearch.Combine(duck, wiki, summary);
+        var result = WebSearch.Combine(duck, wiki, summary, web: web);
         // Don't remember a failed lookup (e.g. offline), so the next try fetches again.
-        if (duckTask.Result is not null || wikiTask.Result is not null)
+        if (htmlTask.Result is not null || duckTask.Result is not null || wikiTask.Result is not null)
             lock (_lock) _cache[query] = (DateTime.UtcNow, result);
         return result;
     }
@@ -232,6 +297,17 @@ public sealed class WebAnswerClient : IDisposable
         try
         {
             using var resp = await _http.GetAsync(url, ct);
+            return resp.IsSuccessStatusCode ? await resp.Content.ReadAsStringAsync(ct) : null;
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested) { return null; }
+    }
+
+    private async Task<string?> Post(string url, string query, CancellationToken ct)
+    {
+        try
+        {
+            using var content = new FormUrlEncodedContent([new KeyValuePair<string, string>("q", query)]);
+            using var resp = await _http.PostAsync(url, content, ct);
             return resp.IsSuccessStatusCode ? await resp.Content.ReadAsStringAsync(ct) : null;
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested) { return null; }

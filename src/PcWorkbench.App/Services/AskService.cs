@@ -143,5 +143,23 @@ public sealed class AskService : IDisposable
         await work;
     }
 
+    /// <summary>Short answers above web search results are on (and possible).</summary>
+    public bool WebAnswersOn => IsReady && _settings.Current.AiWebAnswers;
+
+    /// <summary>A one- or two-sentence answer from web results, written on this PC; null when the results don't answer it.</summary>
+    public async Task<string?> WebAnswerAsync(string search, PcWorkbench.Core.CommandBar.WebResult result, CancellationToken ct = default)
+    {
+        var model = Model;
+        if (model is null || (result.Answer is null && result.Links.Count == 0)) return null;
+        AiEngine.Configure(Installer.EngineFolder, Installer.GpuEngineInstalled);
+        string prompt = AskPrompt.BuildWeb(search, result);
+        return await Task.Run(async () =>
+        {
+            var sb = new System.Text.StringBuilder();
+            await foreach (var piece in _engine.AskAsync(Installer.ModelPath(model), prompt, maxTokens: 110, ct: ct, temperature: 0.1f)) sb.Append(piece);
+            return AskPrompt.CleanWeb(sb.ToString());
+        }, ct);
+    }
+
     public void Dispose() => _engine.Dispose();
 }

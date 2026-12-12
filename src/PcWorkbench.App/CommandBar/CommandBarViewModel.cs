@@ -90,6 +90,8 @@ public partial class CommandBarViewModel : ObservableObject
         public CancellationTokenSource Cts = new();
     }
     private AskState? _askState;
+    /// <summary>The short answer written on this PC for a web search: (search, text or null = none, done).</summary>
+    private (string Search, string? Text, bool Done, CancellationTokenSource Cts)? _webAi;
 
     public CommandBarViewModel(IServiceProvider services)
     {
@@ -341,11 +343,16 @@ public partial class CommandBarViewModel : ObservableObject
             StartLookup(search);
             yield return new CommandItem
             {
-                Title = $"Looking up {quoted}\u2026", Subtitle = "Asking DuckDuckGo and Wikipedia · Enter opens Google",
+                Title = $"Looking up {quoted}\u2026", Subtitle = "Asking DuckDuckGo · Enter opens Google",
                 Icon = SymbolRegular.Globe24, Kind = "Web", Score = s--, Run = () => OpenUrl(WebSearch.GoogleUrl(search)),
             };
         }
-        else if (result.Answer is { } a)
+        else if (WebAiItem(search, result) is { } ai)
+        {
+            ai.Score = s--;
+            yield return ai;
+        }
+        if (result is not null && result.Answer is { } a)
         {
             yield return new CommandItem
             {
@@ -353,7 +360,7 @@ public partial class CommandBarViewModel : ObservableObject
                 Kind = a.Source, Score = s--, Run = () => OpenUrl(WebSearch.GoogleUrl(search)),
             };
         }
-        else
+        else if (result is not null && result.Links.Count == 0)
         {
             yield return new CommandItem
             {
@@ -379,6 +386,45 @@ public partial class CommandBarViewModel : ObservableObject
             Title = $"Search DuckDuckGo for {quoted}", Subtitle = "Opens in your browser", Icon = SymbolRegular.Search24, Kind = "Web",
             Score = s--, Run = () => OpenUrl(WebSearch.DuckDuckGoUrl(search)),
         };
+    }
+
+    /// <summary>The "short answer" row: written on this PC from the results, when Ask your PC is set up.</summary>
+    private CommandItem? WebAiItem(string search, WebResult result)
+    {
+        var ask = _services.GetRequiredService<AskService>();
+        if (!ask.WebAnswersOn || (result.Answer is null && result.Links.Count == 0)) return null;
+        if (_webAi is not { } w || !w.Search.Equals(search, StringComparison.OrdinalIgnoreCase))
+        {
+            StartWebAi(search, result, ask);
+            w = _webAi!.Value;
+        }
+        if (w.Done && w.Text is null) return null;
+        return new CommandItem
+        {
+            Title = w.Done ? "Short answer, written on this PC from the results below" : "Writing a short answer on this PC\u2026",
+            Subtitle = w.Done ? w.Text : "From the results below", Tall = w.Done, Icon = SymbolRegular.BrainCircuit24, Kind = "AI",
+            Run = () => OpenUrl(WebSearch.GoogleUrl(search)),
+        };
+    }
+
+    private void StartWebAi(string search, WebResult result, AskService ask)
+    {
+        _webAi?.Cts.Cancel();
+        var cts = new CancellationTokenSource();
+        _webAi = (search, null, false, cts);
+        _ = Task.Run(async () =>
+        {
+            string? text = null;
+            try { text = await ask.WebAnswerAsync(search, result, cts.Token); }
+            catch (OperationCanceledException) { return; }
+            catch (Exception) { }
+            Application.Current?.Dispatcher.BeginInvoke(() =>
+            {
+                if (cts.IsCancellationRequested || _webAi?.Cts != cts) return;
+                _webAi = (search, text, true, cts);
+                if (string.Equals(WebSearch.Parse(Query.Trim()), search, StringComparison.OrdinalIgnoreCase)) Rebuild(keepSelection: true);
+            });
+        });
     }
 
     /// <summary>Looks the search up after a short pause in typing, then refreshes the list if it's still what's typed.</summary>

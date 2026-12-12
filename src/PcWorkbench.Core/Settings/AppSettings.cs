@@ -62,6 +62,9 @@ public sealed class AppSettings
     /// <summary>The "Ask your PC" model the user chose (an id from AiCatalog); null until they set it up.</summary>
     public string? AiModel { get; set; }
 
+    /// <summary>When Ask your PC is set up, also write a short answer above command bar web results (on this PC).</summary>
+    public bool AiWebAnswers { get; set; } = true;
+
     /// <summary>Programs the user marked as games ("Add a game") and as not games.</summary>
     public string[] GamesIncluded { get; set; } = [];
     public string[] GamesExcluded { get; set; } = [];

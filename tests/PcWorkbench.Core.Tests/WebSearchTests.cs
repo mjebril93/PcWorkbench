@@ -107,7 +107,7 @@ public class WebSearchTests
         Assert.Equal(["Hard disk drive"], r.Links.Select(l => l.Title));
 
         var many = Enumerable.Range(1, 6).Select(i => new WebLink($"T{i}", null, $"https://x/{i}", "Wikipedia")).ToList();
-        Assert.Equal(3, WebSearch.Combine(WebResult.Empty, many, null).Links.Count);
+        Assert.Equal(4, WebSearch.Combine(WebResult.Empty, many, null).Links.Count);
     }
 
     [Fact]
@@ -139,6 +139,7 @@ public class WebSearchTests
     {
         var handler = new FakeHandler(u => u.Host switch
         {
+            "html.duckduckgo.com" => null,   // results page unavailable: falls back to Wikipedia
             "api.duckduckgo.com" => DuckEmpty,
             _ when u.AbsolutePath.Contains("/page/summary/") => WikiSummary,
             _ => WikiSearch,
@@ -146,10 +147,10 @@ public class WebSearchTests
         using var client = new WebAnswerClient(handler);
         var r = await client.LookupAsync("ssd");
         Assert.Equal("Solid-state drive", r.Answer!.Title);
-        Assert.Equal(3, handler.Requests.Count);   // DuckDuckGo, Wikipedia search, then the top article's summary
+        Assert.Equal(4, handler.Requests.Count);   // results page, DuckDuckGo, Wikipedia search, then the top article's summary
 
         await client.LookupAsync(" SSD ");
-        Assert.Equal(3, handler.Requests.Count);   // remembered
+        Assert.Equal(4, handler.Requests.Count);   // remembered
     }
 
     [Fact]
@@ -161,5 +162,66 @@ public class WebSearchTests
         Assert.Null(r.Answer);
         Assert.Empty(r.Links);
         Assert.Null(client.Cached("ssd"));
+    }
+
+    // A made-up page in the layout of DuckDuckGo's plain results page: an ad, a redirect link, a direct link, a repeat.
+    private const string ResultsPage = """
+        <html><body><div class="serp">
+        <div class="result results_links results_links_deep result--ad ">
+          <h2 class="result__title"><a rel="nofollow" class="result__a" href="https://duckduckgo.com/y.js?ad_domain=shop.example&amp;u3=x">Buy SSDs now</a></h2>
+          <a class="result__snippet" href="https://duckduckgo.com/y.js?ad_domain=shop.example">Ad text</a>
+        </div>
+        <div class="result results_links results_links_deep web-result ">
+          <h2 class="result__title"><a rel="nofollow" class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.example.com%2Fssd%2Dguide&amp;rut=abc">Best <b>SSD</b> guide &amp; prices</a></h2>
+          <a class="result__snippet" href="//duckduckgo.com/l/?uddg=x">The <b>best</b> 2TB drives   this year.</a>
+        </div>
+        <div class="result results_links results_links_deep web-result ">
+          <h2 class="result__title"><a rel="nofollow" class="result__a" href="https://forums.example.org/t/123">Which SSD? - Forum</a></h2>
+        </div>
+        <div class="result results_links results_links_deep web-result ">
+          <h2 class="result__title"><a rel="nofollow" class="result__a" href="https://www.example.com/ssd-guide/">Same page again</a></h2>
+        </div>
+        </div></body></html>
+        """;
+
+    [Fact]
+    public void Results_page_gives_real_links_without_ads_or_repeats()
+    {
+        var links = WebSearch.ParseDuckDuckGoHtml(ResultsPage)!;
+        Assert.Equal(2, links.Count);
+        Assert.Equal(new WebLink("Best SSD guide & prices", "The best 2TB drives this year.", "https://www.example.com/ssd-guide", "example.com"), links[0]);
+        Assert.Equal(new WebLink("Which SSD? - Forum", null, "https://forums.example.org/t/123", "forums.example.org"), links[1]);
+    }
+
+    [Fact]
+    public void Results_page_that_isnt_results_means_fall_back()
+    {
+        Assert.Null(WebSearch.ParseDuckDuckGoHtml("<html><body>Please complete the anomaly check</body></html>"));
+        Assert.Empty(WebSearch.ParseDuckDuckGoHtml("<div class=\"no-results\">No results.</div>")!);
+    }
+
+    [Fact]
+    public void Real_results_come_before_wikipedia_links()
+    {
+        var web = WebSearch.ParseDuckDuckGoHtml(ResultsPage);
+        var r = WebSearch.Combine(WebResult.Empty, WebSearch.ParseWikipediaSearch(WikiSearch), null, web: web);
+        Assert.Equal(["Best SSD guide & prices", "Which SSD? - Forum"], r.Links.Select(l => l.Title));
+    }
+
+    [Fact]
+    public async Task Lookup_uses_the_results_page_and_skips_unrelated_wikipedia_summaries()
+    {
+        var handler = new FakeHandler(u => u.Host switch
+        {
+            "html.duckduckgo.com" => ResultsPage,
+            "api.duckduckgo.com" => DuckEmpty,
+            _ when u.AbsolutePath.Contains("/page/summary/") => WikiSummary,
+            _ => WikiSearch,
+        });
+        using var client = new WebAnswerClient(handler);
+        var r = await client.LookupAsync("cheap ssd");
+        Assert.Null(r.Answer);   // the top results aren't the Wikipedia article, so no encyclopedia answer
+        Assert.Equal("Best SSD guide & prices", r.Links[0].Title);
+        Assert.Equal(3, handler.Requests.Count);
     }
 }

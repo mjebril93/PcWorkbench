@@ -106,6 +106,34 @@ public static class AskPrompt
         return sb.ToString();
     }
 
+    public const string WebSystem =
+        "You write the one-line answer shown above web search results in a Windows app. " +
+        "Answer the search in one or two short sentences, using ONLY the search results given. " +
+        "Give the key fact directly (a number, name, date or yes/no) when the results contain it. " +
+        "For shopping or comparison searches, say briefly what the results offer instead. " +
+        "If the results don't clearly answer it, or disagree, reply with exactly: NONE. " +
+        "Never use your own knowledge. Plain text: no markdown, no links, no lists.";
+
+    /// <summary>The prompt for a short answer above web results: the search, then the results' titles and snippets.</summary>
+    public static string BuildWeb(string search, PcWorkbench.Core.CommandBar.WebResult result, int maxResults = 5)
+    {
+        var sb = new StringBuilder();
+        sb.Append("<|im_start|>system\n").Append(WebSystem).Append("<|im_end|>\n");
+        sb.Append("<|im_start|>user\nSearch: ").Append(search.Trim()).Append("\nResults:\n");
+        if (result.Answer is { } a) sb.Append("- ").Append(a.Title).Append(" (").Append(a.Source).Append("): ").Append(PcWorkbench.Core.CommandBar.WebSearch.Shorten(a.Text, 600)).Append('\n');
+        foreach (var l in result.Links.Take(maxResults))
+            sb.Append("- ").Append(l.Title).Append(" (").Append(l.Source).Append(')').Append(l.Snippet is { } sn ? ": " + sn : "").Append('\n');
+        sb.Append("<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n");
+        return sb.ToString();
+    }
+
+    /// <summary>The model's short web answer, or null when it said it couldn't answer.</summary>
+    public static string? CleanWeb(string answer)
+    {
+        string a = Clean(answer).Trim().Trim('"');
+        return a.Length == 0 || a.StartsWith("NONE", StringComparison.OrdinalIgnoreCase) ? null : a;
+    }
+
     /// <summary>Removes chat markers and any reasoning the model printed anyway.</summary>
     public static string Clean(string answer)
     {
