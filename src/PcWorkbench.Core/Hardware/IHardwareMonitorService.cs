@@ -21,5 +21,13 @@ public interface IHardwareMonitorService : IDisposable
 
     void Release();
 
+    /// <summary>
+    /// Like <see cref="Acquire"/> for background jobs (tray temperature, alerts, game detection): while only these
+    /// are running, sensors are read every few seconds instead of every second. Each must call <see cref="ReleaseBackground"/>.
+    /// </summary>
+    void AcquireBackground();
+
+    void ReleaseBackground();
+
     void ResetMinMax();
 }

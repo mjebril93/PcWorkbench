@@ -94,7 +94,7 @@ public sealed class TimelineRecorder : IDisposable
         // Sensors: reuse a fresh reading if something (alerts, the monitor page) keeps them running,
         // otherwise wake them for a moment.
         var hw = _monitor.Latest;
-        if (DateTime.Now - hw.Timestamp > TimeSpan.FromSeconds(5))
+        if (DateTime.Now - hw.Timestamp > TimeSpan.FromSeconds(8))   // background readings (tray, alerts) arrive every 5 s
         {
             _monitor.Acquire();
             try

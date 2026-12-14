@@ -11,6 +11,10 @@ namespace PcWorkbench.Core.Hardware;
 public sealed class HardwareMonitorService : IHardwareMonitorService
 {
     private static readonly TimeSpan Interval = TimeSpan.FromSeconds(1);
+    /// <summary>When only background jobs need sensors: a temperature every few seconds is plenty.</summary>
+    public static readonly TimeSpan BackgroundInterval = TimeSpan.FromSeconds(5);
+    /// <summary>Drives are the slowest to read (SMART); in the background their temperature is refreshed less often.</summary>
+    private static readonly TimeSpan BackgroundStorageInterval = TimeSpan.FromSeconds(30);
 
     private readonly Lock _gate = new();
     private readonly ManualResetEventSlim _active = new(false);
@@ -18,6 +22,8 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
     private Computer? _computer;
     private Thread? _thread;
     private int _users;
+    private int _backgroundUsers;
+    private DateTime _storageRead;
     private volatile bool _resetRequested;
 
     public event EventHandler<HardwareSnapshot>? Updated;
@@ -36,11 +42,9 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
         lock (_gate)
         {
             _users++;
-            _active.Set();
-            if (_thread is not null) return;
-            _thread = new Thread(Run) { IsBackground = true, Name = "HardwareMonitor" };
-            _thread.Start();
+            Wake();
         }
+        _speedUp.Set();   // a page just opened: read now rather than at the end of a 5 s background wait
     }
 
     public void Release()
@@ -48,8 +52,43 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
         lock (_gate)
         {
             if (_users == 0) return;
-            if (--_users == 0) _active.Reset();
+            _users--;
+            if (_users + _backgroundUsers == 0) _active.Reset();
         }
+    }
+
+    public void AcquireBackground()
+    {
+        lock (_gate)
+        {
+            _backgroundUsers++;
+            Wake();
+        }
+    }
+
+    public void ReleaseBackground()
+    {
+        lock (_gate)
+        {
+            if (_backgroundUsers == 0) return;
+            _backgroundUsers--;
+            if (_users + _backgroundUsers == 0) _active.Reset();
+        }
+    }
+
+    private readonly AutoResetEvent _speedUp = new(false);
+
+    private void Wake()
+    {
+        _active.Set();
+        if (_thread is not null) return;
+        _thread = new Thread(Run) { IsBackground = true, Name = "HardwareMonitor" };
+        _thread.Start();
+    }
+
+    private bool OnlyBackground
+    {
+        get { lock (_gate) return _users == 0; }
     }
 
     public void ResetMinMax() => _resetRequested = true;
@@ -72,10 +111,17 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
                     foreach (var hw in _computer.Hardware) ResetRecursive(hw);
                 }
 
-                _computer.Accept(UpdateVisitor.Instance);
+                bool background = OnlyBackground;
+                bool readStorage = !background || DateTime.UtcNow - _storageRead >= BackgroundStorageInterval;
+                foreach (var hw in _computer.Hardware)
+                {
+                    if (hw.HardwareType == Lhm.HardwareType.Storage && !readStorage) continue;
+                    hw.Accept(UpdateVisitor.Instance);
+                }
+                if (readStorage) _storageRead = DateTime.UtcNow;
                 Latest = BuildSnapshot(_computer, _lowLevelAccess);
                 Updated?.Invoke(this, Latest);
-                token.WaitHandle.WaitOne(Interval);
+                WaitHandle.WaitAny([token.WaitHandle, _speedUp], background ? BackgroundInterval : Interval);
             }
         }
         catch (OperationCanceledException) { }

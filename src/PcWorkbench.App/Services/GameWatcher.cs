@@ -32,7 +32,9 @@ public sealed class GameWatcher : IDisposable
     private DateTime _catalogAt;
     private Timer? _timer;
     private int _busy;
-    private bool _sensorsHeld;
+    private SensorUse _sensorUse;
+    private uint _frontPid;
+    private string? _frontPath;
     private Session? _session;
 
     private sealed class Session
@@ -93,7 +95,8 @@ public sealed class GameWatcher : IDisposable
             if (DateTime.Now - _catalogAt > TimeSpan.FromMinutes(30)) RefreshCatalog();
             if (_session is not null) Record(_session);
             else if (_settings.Current.GameReportsEnabled) Watch();
-            HoldSensors(_session is not null || _detector.Watching);
+            // Full speed while recording a game; while only deciding whether something is a game, the slower background speed.
+            HoldSensors(_session is not null ? SensorUse.Recording : _detector.Watching ? SensorUse.Watching : SensorUse.None);
         }
         catch (Exception e) when (e is InvalidOperationException or IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception) { }
         finally
@@ -106,7 +109,7 @@ public sealed class GameWatcher : IDisposable
     {
         var front = Foreground();
         var hw = _monitor.Latest;
-        float? gpuLoad = DateTime.Now - hw.Timestamp < TimeSpan.FromSeconds(5) ? hw.Headline.GpuLoad : null;
+        float? gpuLoad = DateTime.Now - hw.Timestamp < TimeSpan.FromSeconds(12) ? hw.Headline.GpuLoad : null;   // background readings come every 5 s
         if (_detector.Observe(DateTime.Now, front, Decide, gpuLoad) is not { } start) return;
 
         var proc = _processes.Sample().FirstOrDefault(p => p.Pid == start.Pid);
@@ -172,12 +175,16 @@ public sealed class GameWatcher : IDisposable
                 () => ShowRequested?.Invoke(this, report.Id)));
     }
 
-    private void HoldSensors(bool hold)
+    private enum SensorUse { None, Watching, Recording }
+
+    private void HoldSensors(SensorUse use)
     {
-        if (hold == _sensorsHeld) return;
-        if (hold) _monitor.Acquire();
-        else _monitor.Release();
-        _sensorsHeld = hold;
+        if (use == _sensorUse) return;
+        if (_sensorUse == SensorUse.Recording) _monitor.Release();
+        if (_sensorUse == SensorUse.Watching) _monitor.ReleaseBackground();
+        if (use == SensorUse.Recording) _monitor.Acquire();
+        if (use == SensorUse.Watching) _monitor.AcquireBackground();
+        _sensorUse = use;
     }
 
     private void Raise() => Application.Current?.Dispatcher.BeginInvoke(() => StateChanged?.Invoke(this, EventArgs.Empty));
@@ -190,7 +197,8 @@ public sealed class GameWatcher : IDisposable
         if (hwnd == IntPtr.Zero) return null;
         GetWindowThreadProcessId(hwnd, out uint pid);
         if (pid == 0 || pid == Environment.ProcessId) return null;
-        string? path = _processes.GetImagePath((int)pid);
+        string? path = pid == _frontPid && _frontPath is not null ? _frontPath : _processes.GetImagePath((int)pid);
+        (_frontPid, _frontPath) = (pid, path);
         if (path is null) return null;
         return new ForegroundApp((int)pid, path, IsFullScreen(hwnd));
     }
@@ -218,6 +226,6 @@ public sealed class GameWatcher : IDisposable
     {
         _timer?.Dispose();
         if (_session is { } s) Finish(s);   // closing PcWorkbench mid-game still keeps what was recorded
-        HoldSensors(false);
+        HoldSensors(SensorUse.None);
     }
 }

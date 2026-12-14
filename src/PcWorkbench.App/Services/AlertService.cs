@@ -44,10 +44,10 @@ public sealed class AlertService : IDisposable
     {
         var s = _settings.Current;
         bool needed = s.AlertsEnabled || s.ShowTempInTrayIcon;
-        if (needed && !_acquired) { _monitor.Acquire(); _acquired = true; }
+        if (needed && !_acquired) { _monitor.AcquireBackground(); _acquired = true; }
         else if (!needed && _acquired)
         {
-            _monitor.Release();
+            _monitor.ReleaseBackground();
             _acquired = false;
             _tray.Update("PW", TempLevel.Unknown, "PcWorkbench");
         }
@@ -122,6 +122,6 @@ public sealed class AlertService : IDisposable
 
     public void Dispose()
     {
-        if (_acquired) _monitor.Release();
+        if (_acquired) _monitor.ReleaseBackground();
     }
 }
