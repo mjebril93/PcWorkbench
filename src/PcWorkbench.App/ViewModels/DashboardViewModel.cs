@@ -7,17 +7,40 @@ using PcWorkbench.Core.Crashes;
 using System.Windows;
 using PcWorkbench.Core.Common;
 using PcWorkbench.Core.Hardware;
+using PcWorkbench.Core.Settings;
 using PcWorkbench.Core.SystemInfo;
+using PcWorkbench.Core.Weekly;
 
 namespace PcWorkbench.App.ViewModels;
 
 public sealed record DriveItem(string Name, string Detail, double UsedPercent, bool IsLow);
+
+/// <summary>One line of the weekly summary card.</summary>
+public sealed record WeekLineItem(WeekLine Line)
+{
+    public string Text => Line.Text;
+    public bool IsProblem => Line.IsProblem;
+    public bool HasPage => Line.Page is not null;
+    public Wpf.Ui.Controls.SymbolRegular Icon => Line.IsProblem ? Wpf.Ui.Controls.SymbolRegular.Warning24 : Line.Section switch
+    {
+        WeekSection.Problems => Line.Text.StartsWith("No ") || Line.Text.Contains("all normal") ? Wpf.Ui.Controls.SymbolRegular.CheckmarkCircle24 : Wpf.Ui.Controls.SymbolRegular.Info24,
+        WeekSection.Hardware => Wpf.Ui.Controls.SymbolRegular.Temperature24,
+        WeekSection.PowerAndGames => Line.Page == "Games" ? Wpf.Ui.Controls.SymbolRegular.Games24 : Wpf.Ui.Controls.SymbolRegular.Flash24,
+        _ => Wpf.Ui.Controls.SymbolRegular.Clock24,
+    };
+}
 
 public partial class DashboardViewModel : ObservableObject
 {
     private readonly ISystemInfoService _systemInfo;
     private readonly IHardwareMonitorService _monitor;
     private readonly CrashService _crashes;
+    private readonly WeeklyService _weekly;
+    private readonly ISettingsStore _settings;
+    private DateTime _weekShown = DefaultWeek();
+
+    /// <summary>On Monday and Tuesday the new week has barely started, so the card shows the week just past.</summary>
+    private static DateTime DefaultWeek() => WeeklySummary.DefaultWeek(DateTime.Now);
     private bool _active;
     private readonly DispatcherTimer _timer;
     private SystemSnapshot? _snapshot;
@@ -43,8 +66,23 @@ public partial class DashboardViewModel : ObservableObject
 
     public ObservableCollection<DriveItem> Drives { get; } = [];
 
-    public DashboardViewModel(ISystemInfoService systemInfo, IHardwareMonitorService monitor, CrashService crashes)
+    // ---- weekly summary card
+    public ObservableCollection<WeekLineItem> WeekLines { get; } = [];
+    [ObservableProperty] private string _weekTitle = "This week";
+    [ObservableProperty] private string _weekHeadline = "";
+    [ObservableProperty] private bool _weekHasProblems;
+    [ObservableProperty] private bool _isThisWeek = true;
+
+    public bool WeeklyNotify
     {
+        get => _settings.Current.WeeklySummaryEnabled;
+        set { _settings.Update(s => s.WeeklySummaryEnabled = value); OnPropertyChanged(); }
+    }
+
+    public DashboardViewModel(ISystemInfoService systemInfo, IHardwareMonitorService monitor, CrashService crashes, WeeklyService weekly, ISettingsStore settings)
+    {
+        _weekly = weekly;
+        _settings = settings;
         _systemInfo = systemInfo;
         _monitor = monitor;
         _crashes = crashes;
@@ -70,6 +108,45 @@ public partial class DashboardViewModel : ObservableObject
         }
         _timer.Start();
         _ = _crashes.RefreshAsync();
+        _ = LoadWeekAsync(_weekShown);
+    }
+
+    /// <summary>Back to the default week when the Dashboard is left, so it doesn't stay on an old week.</summary>
+    private void ResetWeek() => _weekShown = DefaultWeek();
+
+    /// <summary>Shows a week's summary on the card (the notification opens the Dashboard on the week it was about).</summary>
+    public async Task LoadWeekAsync(DateTime monday)
+    {
+        _weekShown = monday;
+        var thisWeek = WeeklySummary.WeekStart(DateTime.Now);
+        IsThisWeek = monday >= thisWeek;
+        try
+        {
+            var r = await _weekly.BuildAsync(monday);
+            if (_weekShown != monday) return;
+            WeekTitle = IsThisWeek ? $"This week · {monday:ddd d MMM} – today" : $"Week of {r.Range}";
+            WeekHeadline = r.Headline;
+            WeekHasProblems = r.ProblemCount > 0;
+            WeekLines.Clear();
+            foreach (var l in r.Lines.OrderByDescending(l => l.IsProblem)) WeekLines.Add(new WeekLineItem(l));
+        }
+        catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            WeekHeadline = "Couldn't read this week's records: " + e.Message;
+        }
+    }
+
+    [RelayCommand]
+    private Task ShowLastWeek() => LoadWeekAsync(WeeklySummary.WeekStart(DateTime.Now).AddDays(-7));
+
+    [RelayCommand]
+    private Task ShowThisWeek() => LoadWeekAsync(WeeklySummary.WeekStart(DateTime.Now));
+
+    [RelayCommand]
+    private static void OpenWeekPage(WeekLineItem? item)
+    {
+        if (item?.Line.Page is { } page && Views.MainWindow.PageType(page) is { } type)
+            ((App)Application.Current).ShowMainWindow(type);
     }
 
     private void UpdateCrashNote()
@@ -86,6 +163,7 @@ public partial class DashboardViewModel : ObservableObject
     public void Deactivate()
     {
         _timer.Stop();
+        ResetWeek();
         if (!_active) return;
         _active = false;
         _monitor.Release();

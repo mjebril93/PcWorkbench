@@ -10,6 +10,7 @@ Built with C# / WPF on .NET 10.
 
 **Monitor**
 - **Dashboard:** system overview, live memory, drives, temperatures, quick actions and one-click repair tools
+- **Weekly summary:** a "This week" card on the Dashboard (and "how was my week" in the command bar): crashes, anything Sentinel flagged, hottest temperatures, electricity cost, games played, usual start-up time and how long the PC was on, each line one click from its page. One notification every Sunday evening (or the next time the PC is on), which can be switched off
 - **Hardware monitor:** CPU/GPU temperatures, load, clocks, fans and power, with 60-second graphs and min/max
 - **Cooling health:** learns how much your CPU and graphics card heat up under load and warns when that grows over the weeks (dust, dried thermal paste, a tired fan). Compares the rise above idle, so a warm room doesn't trigger it
 - **Timeline:** records temps, load and the busiest programs every minute for 7 days, so you can see why the PC was slow at a given time

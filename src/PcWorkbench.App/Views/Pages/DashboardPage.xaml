@@ -46,6 +46,74 @@
                 </Grid>
             </Border>
 
+            <!-- This week / last week -->
+            <Border Margin="0,0,0,14" Padding="16,12" CornerRadius="8" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <StackPanel>
+                    <Grid Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource CardLabel}" Text="{Binding WeekTitle}" VerticalAlignment="Center" Margin="0" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                            <ui:Button Content="Last week" Padding="10,4" Command="{Binding ShowLastWeekCommand}"
+                                       Visibility="{Binding IsThisWeek, Converter={StaticResource BoolToVis}}" />
+                            <ui:Button Content="This week" Padding="10,4" Command="{Binding ShowThisWeekCommand}"
+                                       Visibility="{Binding IsThisWeek, Converter={StaticResource BoolToVisible}, ConverterParameter=invert}" />
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Text="{Binding WeekHeadline}" Style="{StaticResource CardValue}" Margin="0,0,0,8" />
+                    <ItemsControl ItemsSource="{Binding WeekLines}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Command="{Binding DataContext.OpenWeekPageCommand, RelativeSource={RelativeSource AncestorType=Page}}" CommandParameter="{Binding}"
+                                        Cursor="Hand" Background="Transparent" BorderThickness="0" Padding="0,3" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                        ToolTip="Open the page with the details" Focusable="True">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="Bd" Background="Transparent" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                                                <ContentPresenter />
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <ui:SymbolIcon Symbol="{Binding Icon}" FontSize="16" Margin="0,0,10,0" VerticalAlignment="Top">
+                                            <ui:SymbolIcon.Style>
+                                                <Style TargetType="ui:SymbolIcon">
+                                                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsProblem}" Value="True">
+                                                            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </ui:SymbolIcon.Style>
+                                        </ui:SymbolIcon>
+                                        <TextBlock Grid.Column="1" Text="{Binding Text}" FontSize="13" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                        <ui:SymbolIcon Grid.Column="2" Symbol="ChevronRight20" FontSize="12" Margin="8,0,2,0" VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                                       Visibility="{Binding HasPage, Converter={StaticResource BoolToVis}}" />
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <CheckBox Margin="0,8,0,0" Content="Show a summary every Sunday evening" IsChecked="{Binding WeeklyNotify}" FontSize="12" />
+                </StackPanel>
+            </Border>
+
             <!-- Quick actions -->
             <StackPanel x:Name="QuickActionsPanel" Margin="0,0,0,14">
                 <TextBlock Style="{StaticResource CardLabel}" Text="QUICK ACTIONS" Margin="0,0,0,6" />

@@ -47,6 +47,12 @@ public sealed class AppSettings
     /// <summary>When the last "slow to start" notification was shown (at most one a week).</summary>
     public DateTime? BootAlertShown { get; set; }
 
+    /// <summary>Weekly summary: a notification on Sunday evening with the week in a few lines.</summary>
+    public bool WeeklySummaryEnabled { get; set; } = true;
+
+    /// <summary>The Monday of the last week whose summary was shown, so each week is shown once.</summary>
+    public DateTime? WeeklySummaryShown { get; set; }
+
     /// <summary>Electricity price per kWh in the user's currency; null until they enter it (Power page).</summary>
     public double? ElectricityPrice { get; set; }
 

@@ -584,6 +584,7 @@ public partial class CommandBarViewModel : ObservableObject
             new("Memory", ["ram", "memory usage"], Memory),
             new("Disk space", ["space", "free space", "drives", "storage", "disk"], Disks),
             new("Uptime", ["how long on", "since restart"], Uptime),
+            new("This week", ["my week", "week summary", "weekly summary", "this week", "last week", "how was my week", "how was my pc this week"], WeekAnswer),
             new("Start-up time", ["boot time", "slow start", "slow to start", "startup time", "slow boot", "why is my pc slow to start", "how long to start"], BootAnswer),
             new("IP address", ["ip", "my ip", "local ip"], Ip),
             new("Internet", ["online", "connection", "am i online", "network status"], Internet),
@@ -607,6 +608,30 @@ public partial class CommandBarViewModel : ObservableObject
                 item.Score = score + 10 - i++;   // answers rank just above the page of the same name
                 yield return item;
             }
+        }
+    }
+
+    private IEnumerable<CommandItem> WeekAnswer()
+    {
+        var thisWeek = PcWorkbench.Core.Weekly.WeeklySummary.WeekStart(DateTime.Now);
+        var monday = Query.Contains("last week", StringComparison.OrdinalIgnoreCase) ? thisWeek.AddDays(-7)
+            : Query.Contains("this week", StringComparison.OrdinalIgnoreCase) ? thisWeek
+            : PcWorkbench.Core.Weekly.WeeklySummary.DefaultWeek(DateTime.Now);
+        var r = _services.GetRequiredService<WeeklyService>().Build(monday);
+        var head = Info(r.Headline, (monday == thisWeek ? "This week" : "Last week") + $" · {r.Range} · opens the Dashboard",
+            r.ProblemCount > 0 ? SymbolRegular.Warning24 : SymbolRegular.CalendarCheckmark24, typeof(DashboardPage));
+        yield return new CommandItem { Title = head.Title, Subtitle = head.Subtitle, Icon = head.Icon, Kind = head.Kind, Wrap = true,
+            Run = async () =>
+            {
+                Open(typeof(DashboardPage));
+                await _services.GetRequiredService<DashboardViewModel>().LoadWeekAsync(monday);
+                return CommandResult.Done;
+            } };
+        foreach (var l in r.Lines.OrderByDescending(l => l.IsProblem).Take(6))
+        {
+            var item = Info(l.Text, null, l.IsProblem ? SymbolRegular.Warning24 : SymbolRegular.Info24,
+                l.Page is { } p ? Views.MainWindow.PageType(p) : null);
+            yield return new CommandItem { Title = item.Title, Subtitle = item.Subtitle, Icon = item.Icon, Kind = item.Kind, Run = item.Run, Wrap = true };
         }
     }
 

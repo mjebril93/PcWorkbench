@@ -120,6 +120,7 @@ public partial class App : Application
                 services.AddSingleton<CrashWatcher>();
                 services.AddSingleton<UpdateService>();
                 services.AddSingleton<BootService>();
+                services.AddSingleton<WeeklyService>();
                 services.AddSingleton<AskService>();
                 services.AddSingleton<AskViewModel>();
                 services.AddSingleton<AskPage>();
@@ -253,6 +254,13 @@ public partial class App : Application
         var boot = _host.Services.GetRequiredService<BootService>();
         boot.ShowRequested += (_, _) => ShowMainWindow(typeof(StartupPage));
         boot.Start();
+        var weekly = _host.Services.GetRequiredService<WeeklyService>();
+        weekly.ShowRequested += async (_, week) =>
+        {
+            ShowMainWindow(typeof(DashboardPage));
+            await _host.Services.GetRequiredService<DashboardViewModel>().LoadWeekAsync(week);
+        };
+        weekly.Start();
         _host.Services.GetRequiredService<MouseService>().Start();
 
         var window = _host.Services.GetRequiredService<MainWindow>();
@@ -419,6 +427,7 @@ public partial class App : Application
             _host.Services.GetService<CrashWatcher>()?.Dispose();
             _host.Services.GetService<UpdateService>()?.Dispose();
             _host.Services.GetService<BootService>()?.Dispose();
+            _host.Services.GetService<WeeklyService>()?.Dispose();
             _host.Services.GetService<ConnectionService>()?.Dispose();
             _host.Services.GetService<AskService>()?.Dispose();
             _host.Services.GetService<RemoteServer>()?.Dispose();
