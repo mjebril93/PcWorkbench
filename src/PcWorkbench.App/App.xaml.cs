@@ -121,6 +121,7 @@ public partial class App : Application
                 services.AddSingleton<UpdateService>();
                 services.AddSingleton<BootService>();
                 services.AddSingleton<WeeklyService>();
+                services.AddSingleton<TrayMemory>();
                 services.AddSingleton<AskService>();
                 services.AddSingleton<AskViewModel>();
                 services.AddSingleton<AskPage>();
@@ -267,6 +268,7 @@ public partial class App : Application
         window.Closing += OnMainWindowClosing;
         MainWindow = window;
         if (!startInTray) window.Show();
+        _host.Services.GetRequiredService<TrayMemory>().Watch(window);
 
         InstanceChannel.Listen(args => Dispatcher.InvokeAsync(() => HandleCommand(args, fromAnotherLaunch: true)), _stopChannel.Token);
         HandleCommand(e.Args, fromAnotherLaunch: false);
@@ -428,6 +430,7 @@ public partial class App : Application
             _host.Services.GetService<UpdateService>()?.Dispose();
             _host.Services.GetService<BootService>()?.Dispose();
             _host.Services.GetService<WeeklyService>()?.Dispose();
+            _host.Services.GetService<TrayMemory>()?.Dispose();
             _host.Services.GetService<ConnectionService>()?.Dispose();
             _host.Services.GetService<AskService>()?.Dispose();
             _host.Services.GetService<RemoteServer>()?.Dispose();
