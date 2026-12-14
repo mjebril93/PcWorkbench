@@ -83,6 +83,9 @@ public partial class CommandBarViewModel : ObservableObject
     private CancellationTokenSource? _webCts;
     private string? _webPending;
     private (string Query, WebResult Result)? _webLast;
+    private readonly PcWorkbench.Core.Network.PublicIp _publicIp = new();
+    /// <summary>The public address lookup: running, or finished without an answer (offline).</summary>
+    private bool _publicIpLooking, _publicIpFailed;
     private sealed class AskState
     {
         public required string Question;
@@ -155,6 +158,7 @@ public partial class CommandBarViewModel : ObservableObject
         _serviceList = null;
         _webCts?.Cancel();
         _webPending = null;
+        _publicIpFailed = false;
         Query = "";
         Status = null;
     }
@@ -586,7 +590,7 @@ public partial class CommandBarViewModel : ObservableObject
             new("Uptime", ["how long on", "since restart"], Uptime),
             new("This week", ["my week", "week summary", "weekly summary", "this week", "last week", "how was my week", "how was my pc this week"], WeekAnswer),
             new("Start-up time", ["boot time", "slow start", "slow to start", "startup time", "slow boot", "why is my pc slow to start", "how long to start"], BootAnswer),
-            new("IP address", ["ip", "my ip", "local ip"], Ip),
+            new("IP address", ["ip", "my ip", "local ip", "public ip", "external ip", "ip address"], Ip),
             new("Internet", ["online", "connection", "am i online", "network status"], Internet),
             new("Wi-Fi", ["wifi", "wireless", "signal", "ssid"], WifiAnswer),
             new("Battery", ["charge", "power"], BatteryAnswer),
@@ -729,10 +733,47 @@ public partial class CommandBarViewModel : ObservableObject
 
     private IEnumerable<CommandItem> Ip()
     {
-        if (ActiveAdapter is not { } a) yield break;
-        string ip = a.IPv4.FirstOrDefault() ?? a.IPv6.FirstOrDefault() ?? "?";
-        yield return Info($"IP {ip}", $"{a.Name} · router {a.Gateways.FirstOrDefault(g => g.Contains('.'))} · Enter copies the IP",
-            SymbolRegular.Globe24, null, copy: ip);
+        if (ActiveAdapter is { } a)
+        {
+            string ip = a.IPv4.FirstOrDefault() ?? a.IPv6.FirstOrDefault() ?? "?";
+            yield return Info($"Local IP {ip}", $"This PC on your home network · {a.Name} · router {a.Gateways.FirstOrDefault(g => g.Contains('.'))} · Enter copies it",
+                SymbolRegular.Home24, null, copy: ip);
+        }
+        if (_publicIp.Cached is { } pub)
+        {
+            yield return Info($"Public IP {pub}", "What websites see for your whole home connection · Enter copies it", SymbolRegular.Globe24, null, copy: pub);
+            yield break;
+        }
+        // Looked up by itself only for a plain "my ip" / "public ip"; anything vaguer waits for Enter, so nothing goes online by accident.
+        if (PcWorkbench.Core.Network.PublicIp.IsAskingFor(Query) && !_publicIpFailed) LookUpPublicIp();
+        yield return new CommandItem
+        {
+            Title = _publicIpLooking ? "Public IP: looking it up…" : _publicIpFailed ? "Public IP: couldn't look it up (offline?)" : "Public IP: Enter to look it up",
+            Subtitle = "The address websites see for your home connection · asks api.ipify.org, only when you want it",
+            Icon = SymbolRegular.Globe24, Kind = "Info",
+            Run = () =>
+            {
+                _publicIpFailed = false;
+                LookUpPublicIp();
+                return Task.FromResult(new CommandResult("Looking up your public IP…", false));
+            },
+        };
+    }
+
+    private void LookUpPublicIp()
+    {
+        if (_publicIpLooking) return;
+        _publicIpLooking = true;
+        _ = Task.Run(async () =>
+        {
+            string? ip = await _publicIp.GetAsync();
+            Application.Current?.Dispatcher.BeginInvoke(() =>
+            {
+                _publicIpLooking = false;
+                _publicIpFailed = ip is null;
+                Rebuild(keepSelection: true);
+            });
+        });
     }
 
     private IEnumerable<CommandItem> Internet()
