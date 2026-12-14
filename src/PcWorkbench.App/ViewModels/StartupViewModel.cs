@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Media;
@@ -38,6 +39,10 @@ public partial class StartupItem : ObservableObject
     public string SourceLabel => Entry.SourceLabel;
     public bool CanToggle { get; }
     public bool HasFile => Entry.ExecutablePath is not null;
+    /// <summary>Its program is gone, and this copy is allowed to change it.</summary>
+    public bool CanRemove => IsMissing && CanToggle;
+    public bool ShowToggle => !IsMissing;
+    public string RemoveToolTip => CanToggle ? "Remove this left-over entry (saved first, can be put back)" : "Restart as administrator to remove this entry";
     public string ToggleToolTip => CanToggle ? "Run at sign-in" : "Restart as administrator to change this entry";
 
     [ObservableProperty] private ImageSource? _icon;
@@ -61,6 +66,13 @@ public partial class StartupItem : ObservableObject
             _suppress = false;
         }
     }
+}
+
+/// <summary>A startup entry removed earlier, which can be put back.</summary>
+public sealed record RemovedItem(RemovedStartup Saved)
+{
+    public string Name => Saved.Name;
+    public string Detail => $"Removed {Saved.Removed:d MMM yyyy} · {Saved.Command}";
 }
 
 /// <summary>One bar in the start-up time chart.</summary>
@@ -90,6 +102,7 @@ public partial class StartupViewModel : ObservableObject
 {
     private readonly IStartupManager _manager;
     private readonly BootService _boot;
+    private readonly StartupRemover _remover;
     private readonly IServiceProvider _services;
     private bool _loaded;
 
@@ -119,9 +132,15 @@ public partial class StartupViewModel : ObservableObject
 
     public bool ShowAdminNote { get; } = !Elevation.IsElevated;
 
-    public StartupViewModel(IStartupManager manager, BootService boot, IServiceProvider services)
+    public ObservableCollection<RemovedItem> RemovedItems { get; } = [];
+    [ObservableProperty] private bool _hasRemoved;
+    [ObservableProperty] private string? _leftoverText;
+    [ObservableProperty] private int _leftoverCount;
+
+    public StartupViewModel(IStartupManager manager, BootService boot, IServiceProvider services, StartupRemover remover)
     {
         _manager = manager;
+        _remover = remover;
         _boot = boot;
         _services = services;
         View = CollectionViewSource.GetDefaultView(Items);
@@ -272,8 +291,88 @@ public partial class StartupViewModel : ObservableObject
 
     private void UpdateSummary()
     {
-        int enabled = Items.Count(i => i.IsEnabled);
+        int enabled = Items.Count(i => i.IsEnabled && !i.IsMissing);
         Summary = $"{Items.Count} startup items · {enabled} run when you sign in. Disabling only stops the auto-start; nothing is uninstalled.";
+        var dead = Items.Where(i => i.IsMissing).ToList();
+        LeftoverCount = dead.Count(i => i.CanRemove);
+        LeftoverText = dead.Count == 0 ? null
+            : (dead.Count == 1 ? "1 entry starts a program that no longer exists" : $"{dead.Count} entries start programs that no longer exist") +
+              ", usually left behind by an uninstalled app. Removing them is safe: each is saved first and can be put back below." +
+              (LeftoverCount == 0 ? (dead.Count == 1 ? " It needs administrator to remove." : $" All {dead.Count} need administrator to remove.")
+               : LeftoverCount < dead.Count ? $" {dead.Count - LeftoverCount} of them need administrator to remove." : "");
+        RemovedItems.Clear();
+        foreach (var r in _remover.Removed().OrderByDescending(r => r.Removed)) RemovedItems.Add(new RemovedItem(r));
+        HasRemoved = RemovedItems.Count > 0;
+    }
+
+    [RelayCommand]
+    private async Task RemoveAsync(StartupItem item)
+    {
+        if (!item.CanRemove) return;
+        if (!await ConfirmAsync($"Remove {item.Name}?",
+                $"It starts a program that no longer exists:\n{item.Command}\n\nThe entry is saved first, so you can put it back from this page.",
+                "Remove")) return;
+        await RemoveEntriesAsync([item]);
+    }
+
+    [RelayCommand]
+    private async Task RemoveAllLeftoversAsync()
+    {
+        var dead = Items.Where(i => i.CanRemove).ToList();
+        if (dead.Count == 0) return;
+        if (!await ConfirmAsync($"Remove {dead.Count} left-over {(dead.Count == 1 ? "entry" : "entries")}?",
+                "These start programs that no longer exist:\n" + string.Join("\n", dead.Take(12).Select(d => "• " + d.Name)) + (dead.Count > 12 ? "\n…" : "") +
+                "\n\nEach is saved first, so you can put it back from this page.", "Remove all")) return;
+        await RemoveEntriesAsync(dead);
+    }
+
+    private async Task RemoveEntriesAsync(IReadOnlyList<StartupItem> items)
+    {
+        ShowError = false;
+        var failed = new List<string>();
+        foreach (var item in items)
+        {
+            try
+            {
+                await Task.Run(() => _remover.Remove(item.Entry));
+                Items.Remove(item);
+            }
+            catch (Exception e) when (e is InvalidOperationException or UnauthorizedAccessException or IOException
+                                          or System.Security.SecurityException or System.Runtime.InteropServices.COMException)
+            {
+                failed.Add($"{item.Name}: {e.Message}");
+            }
+        }
+        if (failed.Count > 0)
+        {
+            ErrorMessage = "Couldn't remove " + string.Join("; ", failed);
+            ShowError = true;
+        }
+        UpdateSummary();
+    }
+
+    [RelayCommand]
+    private async Task PutBackAsync(RemovedItem item)
+    {
+        ShowError = false;
+        try
+        {
+            await Task.Run(() => _remover.Restore(item.Saved));
+        }
+        catch (Exception e) when (e is InvalidOperationException or UnauthorizedAccessException or IOException
+                                      or System.Security.SecurityException or System.Runtime.InteropServices.COMException)
+        {
+            ErrorMessage = $"Couldn't put back {item.Name}: {e.Message}" + (Elevation.IsElevated ? "" : " (entries for all users and tasks need administrator)");
+            ShowError = true;
+            return;
+        }
+        await RefreshAsync();
+    }
+
+    private static async Task<bool> ConfirmAsync(string title, string text, string yes)
+    {
+        var ask = new Wpf.Ui.Controls.MessageBox { Title = title, Content = text, PrimaryButtonText = yes, CloseButtonText = "Cancel" };
+        return await ask.ShowDialogAsync() == Wpf.Ui.Controls.MessageBoxResult.Primary;
     }
 
     private bool Matches(StartupItem i) =>

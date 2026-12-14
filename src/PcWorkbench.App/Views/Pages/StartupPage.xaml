@@ -137,6 +137,34 @@
                 </StackPanel>
             </ui:Card>
 
+            <!-- Left-overs from uninstalled apps -->
+            <Border Margin="0,0,0,12" Padding="16,10" CornerRadius="8" Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                    Visibility="{Binding LeftoverText, Converter={StaticResource NullToCollapsed}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ui:SymbolIcon Symbol="Warning24" FontSize="20" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{DynamicResource SystemFillColorCautionBrush}" />
+                    <TextBlock Grid.Column="1" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding LeftoverText}"
+                               Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                    <ui:Button Grid.Column="2" Margin="12,0,0,0" Command="{Binding RemoveAllLeftoversCommand}" VerticalAlignment="Center"
+                               Content="{Binding LeftoverCount, StringFormat='Remove {0}'}">
+                        <ui:Button.Style>
+                            <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding LeftoverCount}" Value="0">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ui:Button.Style>
+                        <ui:Button.Icon><ui:SymbolIcon Symbol="Delete24" /></ui:Button.Icon>
+                    </ui:Button>
+                </Grid>
+            </Border>
+
             <ItemsControl ItemsSource="{Binding View}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
@@ -186,12 +214,46 @@
 
                                 <ui:ToggleSwitch Grid.Column="4" VerticalAlignment="Center" MinWidth="0"
                                                  IsChecked="{Binding IsEnabled}" IsEnabled="{Binding CanToggle}"
+                                                 Visibility="{Binding ShowToggle, Converter={StaticResource BoolToVis}}"
                                                  ToolTip="{Binding ToggleToolTip}" ToolTipService.ShowOnDisabled="True" />
+                                <ui:Button Grid.Column="4" Content="Remove" VerticalAlignment="Center" IsEnabled="{Binding CanRemove}"
+                                           Visibility="{Binding IsMissing, Converter={StaticResource BoolToVis}}"
+                                           ToolTip="{Binding RemoveToolTip}" ToolTipService.ShowOnDisabled="True"
+                                           Command="{Binding DataContext.RemoveCommand, ElementName=Root}" CommandParameter="{Binding}">
+                                    <ui:Button.Icon><ui:SymbolIcon Symbol="Delete24" /></ui:Button.Icon>
+                                </ui:Button>
                             </Grid>
                         </ui:Card>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+
+            <!-- Removed earlier -->
+            <Expander Margin="0,6,0,0" Visibility="{Binding HasRemoved, Converter={StaticResource BoolToVis}}">
+                <Expander.Header>
+                    <TextBlock FontSize="14" Text="{Binding RemovedItems.Count, StringFormat='Removed left-overs ({0}): can be put back'}" />
+                </Expander.Header>
+                <ItemsControl ItemsSource="{Binding RemovedItems}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,12,0">
+                                    <TextBlock FontSize="14" FontWeight="SemiBold" Text="{Binding Name}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                    <TextBlock Style="{StaticResource Secondary}" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Detail}" />
+                                </StackPanel>
+                                <ui:Button Grid.Column="1" Content="Put back" VerticalAlignment="Center"
+                                           Command="{Binding DataContext.PutBackCommand, ElementName=Root}" CommandParameter="{Binding}">
+                                    <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowUndo24" /></ui:Button.Icon>
+                                </ui:Button>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Expander>
             </StackPanel>
         </ScrollViewer>
     </Grid>

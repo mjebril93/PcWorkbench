@@ -171,6 +171,8 @@ public partial class App : Application
                 services.AddSingleton<MonitorPage>();
                 services.AddSingleton<CleanerViewModel>();
                 services.AddSingleton<CleanerPage>();
+                services.AddSingleton(_ => new StartupRemover(
+                    Environment.GetEnvironmentVariable("PCWORKBENCH_SETTINGS_DIR") is { Length: > 0 } sdir ? System.IO.Path.Combine(sdir, "StartupBackups") : null));
                 services.AddSingleton<StartupViewModel>();
                 services.AddSingleton<StartupPage>();
                 services.AddSingleton<AppsViewModel>();
