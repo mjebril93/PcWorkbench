@@ -41,6 +41,9 @@ public partial class ServiceItem : ObservableObject
 
     [ObservableProperty] private StartMode _selectedMode;
 
+    /// <summary>Matches the search and filter. The list re-filters live on this, so typing only adds or removes the rows that changed.</summary>
+    [ObservableProperty] private bool _shown = true;
+
     partial void OnSelectedModeChanged(StartMode value)
     {
         if (_suppress || value == Info.StartMode) return;
@@ -65,9 +68,12 @@ public partial class ServicesViewModel : ObservableObject
     public ServicesViewModel(IServicesManager manager)
     {
         _manager = manager;
-        View = CollectionViewSource.GetDefaultView(Items);
-        View.Filter = Matches;
-        View.SortDescriptions.Add(new SortDescription(nameof(ServiceItem.DisplayName), ListSortDirection.Ascending));
+        var view = (ListCollectionView)CollectionViewSource.GetDefaultView(Items);
+        view.Filter = o => o is ServiceItem { Shown: true };
+        view.IsLiveFiltering = true;
+        view.LiveFilteringProperties.Add(nameof(ServiceItem.Shown));
+        view.SortDescriptions.Add(new SortDescription(nameof(ServiceItem.DisplayName), ListSortDirection.Ascending));
+        View = view;
     }
 
     public ObservableCollection<ServiceItem> Items { get; } = [];
@@ -85,12 +91,16 @@ public partial class ServicesViewModel : ObservableObject
     [ObservableProperty] private string _messageText = "";
     [ObservableProperty] private InfoBarSeverity _messageSeverity;
 
-    partial void OnFilterChanged(string value) => View.Refresh();
-    partial void OnSearchChanged(string value) => View.Refresh();
+    partial void OnFilterChanged(string value) => ApplyFilter();
+    partial void OnSearchChanged(string value) => ApplyFilter();
 
-    private bool Matches(object o)
+    private void ApplyFilter()
     {
-        if (o is not ServiceItem s) return false;
+        foreach (var item in Items) item.Shown = Matches(item);
+    }
+
+    private bool Matches(ServiceItem s)
+    {
         bool filter = Filter switch
         {
             "Apps' services" => !s.Info.IsMicrosoft,
@@ -124,9 +134,15 @@ public partial class ServicesViewModel : ObservableObject
             {
                 seen.Add(info.Name);
                 if (existing.TryGetValue(info.Name, out var item)) item.Update(info);
-                else Items.Add(new ServiceItem(info, IsElevated, OnModePickedAsync));
+                else
+                {
+                    var added = new ServiceItem(info, IsElevated, OnModePickedAsync);
+                    added.Shown = Matches(added);
+                    Items.Add(added);
+                }
             }
             foreach (var gone in Items.Where(i => !seen.Contains(i.Info.Name)).ToList()) Items.Remove(gone);
+            ApplyFilter();   // a service that started or stopped may now match "Running" or not
             int apps = list.Count(s => !s.IsMicrosoft);
             Summary = $"{list.Count} services, {list.Count(s => s.IsRunning)} running. {apps} come from installed apps rather than Windows.";
             LoadChanges();

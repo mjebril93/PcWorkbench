@@ -24,7 +24,7 @@
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                 <ui:TextBox Width="240" PlaceholderText="Search name or PID" Margin="0,0,8,0"
-                            Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}">
+                            Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=200}">
                     <ui:TextBox.Icon><ui:SymbolIcon Symbol="Search24" /></ui:TextBox.Icon>
                 </ui:TextBox>
                 <TextBlock Style="{StaticResource TextSecondary}" Text="Sort by" VerticalAlignment="Center" Margin="0,0,8,0" />
@@ -47,7 +47,7 @@
             <TextBlock Grid.Column="2" Style="{StaticResource StatLabel}" Text="MEMORY" TextAlignment="Right" />
         </Grid>
 
-        <ui:ListView Grid.Row="3" ItemsSource="{Binding View}" VirtualizingPanel.IsVirtualizing="True"
+        <ui:ListView Grid.Row="3" ItemsSource="{Binding View}" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
                      VirtualizingPanel.ScrollUnit="Pixel" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
             <ui:ListView.ItemTemplate>
                 <DataTemplate>

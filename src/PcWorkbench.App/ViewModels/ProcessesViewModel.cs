@@ -39,6 +39,9 @@ public partial class ProcessItem : ObservableObject
     [ObservableProperty] private long _memory;
     [ObservableProperty] private ImageSource? _icon;
 
+    /// <summary>Matches the search. The list re-filters live on this, so typing only adds or removes the rows that changed.</summary>
+    [ObservableProperty] private bool _shown = true;
+
     public string CpuText => Cpu < 0.05 ? "0%" : Cpu < 10 ? $"{Cpu:0.0}%" : $"{Cpu:0}%";
     public string MemoryText => ByteSize.Format(Memory);
     partial void OnCpuChanged(double value) => OnPropertyChanged(nameof(CpuText));
@@ -70,10 +73,9 @@ public partial class ProcessesViewModel : ObservableObject
     {
         _service = (ProcessService)service;
         var view = (ListCollectionView)CollectionViewSource.GetDefaultView(Items);
-        view.Filter = o => o is ProcessItem p && (string.IsNullOrWhiteSpace(Search)
-            || p.Name.Contains(Search, StringComparison.OrdinalIgnoreCase)
-            || p.ExeName.Contains(Search, StringComparison.OrdinalIgnoreCase)
-            || p.Pid.ToString() == Search.Trim());
+        view.Filter = o => o is ProcessItem { Shown: true };
+        view.IsLiveFiltering = true;
+        view.LiveFilteringProperties.Add(nameof(ProcessItem.Shown));
         view.IsLiveSorting = true;
         view.LiveSortingProperties.Add(nameof(ProcessItem.Cpu));
         view.LiveSortingProperties.Add(nameof(ProcessItem.Memory));
@@ -82,7 +84,15 @@ public partial class ProcessesViewModel : ObservableObject
         _timer.Tick += async (_, _) => await RefreshAsync();
     }
 
-    partial void OnSearchChanged(string value) => View.Refresh();
+    partial void OnSearchChanged(string value)
+    {
+        foreach (var item in Items) item.Shown = Matches(item);
+    }
+
+    private bool Matches(ProcessItem p) => string.IsNullOrWhiteSpace(Search)
+        || p.Name.Contains(Search, StringComparison.OrdinalIgnoreCase)
+        || p.ExeName.Contains(Search, StringComparison.OrdinalIgnoreCase)
+        || p.Pid.ToString() == Search.Trim();
     partial void OnSortByChanged(string value) => ApplySort();
 
     private void ApplySort()
@@ -165,6 +175,7 @@ public partial class ProcessesViewModel : ObservableObject
             {
                 var (path, desc, critical) = batch.NewInfo.TryGetValue(s.Key, out var i) ? i : (null, null, false);
                 item = new ProcessItem(s, path, desc, critical);
+                item.Shown = Matches(item);
                 _byKey[s.Key] = item;
                 Items.Add(item);
                 added.Add(item);

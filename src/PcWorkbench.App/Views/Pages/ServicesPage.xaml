@@ -18,7 +18,7 @@
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                 <ComboBox Width="160" Margin="0,0,8,0" ItemsSource="{Binding Filters}" SelectedItem="{Binding Filter}" />
-                <ui:TextBox Width="200" Margin="0,0,8,0" PlaceholderText="Search" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}">
+                <ui:TextBox Width="200" Margin="0,0,8,0" PlaceholderText="Search" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=200}">
                     <ui:TextBox.Icon><ui:SymbolIcon Symbol="Search24" /></ui:TextBox.Icon>
                 </ui:TextBox>
                 <ui:Button Command="{Binding RefreshCommand}" ToolTip="Refresh">
