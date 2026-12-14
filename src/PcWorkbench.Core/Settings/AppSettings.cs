@@ -75,5 +75,17 @@ public sealed class AppSettings
     public string[] GamesIncluded { get; set; } = [];
     public string[] GamesExcluded { get; set; } = [];
 
+    /// <summary>Ask GitHub once a day whether a newer PcWorkbench is out.</summary>
+    public bool UpdateCheckEnabled { get; set; } = true;
+
+    /// <summary>When the last update check got an answer.</summary>
+    public DateTime? UpdateLastCheck { get; set; }
+
+    /// <summary>The release (tag) the user chose to skip: no notification or badge for it.</summary>
+    public string? UpdateSkipped { get; set; }
+
+    /// <summary>The release (tag) the user was already told about, so each version is announced once.</summary>
+    public string? UpdateNotified { get; set; }
+
     public AppSettings Clone() => (AppSettings)MemberwiseClone();
 }

@@ -18,9 +18,10 @@ public partial class SettingsViewModel : ObservableObject
     private readonly ExplorerMenu _menu;
     private bool _loading;
 
-    public SettingsViewModel(ISettingsStore store, IAutoStart autoStart, AlertService alerts, ExplorerMenu menu, InstallViewModel install)
+    public SettingsViewModel(ISettingsStore store, IAutoStart autoStart, AlertService alerts, ExplorerMenu menu, InstallViewModel install, UpdatesViewModel updates)
     {
         Install = install;
+        Updates = updates;
         _menu = menu;
         _store = store;
         _autoStart = autoStart;
@@ -29,6 +30,7 @@ public partial class SettingsViewModel : ObservableObject
     }
 
     public InstallViewModel Install { get; }
+    public UpdatesViewModel Updates { get; }
     public ObservableCollection<TempAlert> History => _alerts.History;
     public bool IsElevated { get; } = Elevation.IsElevated;
 

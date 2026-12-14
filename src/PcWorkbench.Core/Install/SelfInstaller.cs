@@ -82,6 +82,15 @@ public sealed class SelfInstaller(InstallLocations? locations = null)
         return Locations.ExePath;
     }
 
+    /// <summary>After an update replaced the installed exe: shows the new version and size in Settings → Apps.</summary>
+    public void RecordVersion(string version)
+    {
+        using var key = Registry.CurrentUser.OpenSubKey(Locations.UninstallKey, writable: true);
+        if (key is null || !File.Exists(Locations.ExePath)) return;
+        key.SetValue("DisplayVersion", version);
+        key.SetValue("EstimatedSize", (int)Math.Min(int.MaxValue, new FileInfo(Locations.ExePath).Length / 1024), RegistryValueKind.DWord);
+    }
+
     /// <summary>
     /// Removes shortcuts and the Apps entry, optionally the settings and history, then deletes the program folder
     /// a few seconds after this process exits (a running exe can't delete itself).

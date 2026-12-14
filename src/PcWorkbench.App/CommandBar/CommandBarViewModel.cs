@@ -902,6 +902,12 @@ public partial class CommandBarViewModel : ObservableObject
                 () => _services.GetRequiredService<AppUpdatesViewModel>().AvailableCount is var n and >= 0
                     ? (n == 0 ? "Everything was up to date at the last check" : $"{n} app{(n == 1 ? "" : "s")} had updates at the last check")
                     : "Asks winget which apps have newer versions"),
+            new("Check for PcWorkbench updates", ["update pcworkbench", "pcworkbench update", "new version", "check for updates", "latest version"],
+                SymbolRegular.ArrowCircleUp24, null,
+                async () => CommandResult.Say(await _services.GetRequiredService<UpdateService>().CheckAsync(notify: false)),
+                () => _services.GetRequiredService<UpdateService>().Newer is { } r
+                    ? $"Version {r.Version.ToString(3)} is out · you have {InstallViewModel.Version}"
+                    : $"You have {InstallViewModel.Version} · asks GitHub for a newer one"),
             new("Check for driver updates", ["driver updates", "update drivers"], SymbolRegular.ArrowSync24, null,
                 () => OpenAndRun<DriversViewModel>(typeof(DriversPage), vm => vm.CheckCommand)),
             new("Test latency", ["ping", "latency", "lag"], SymbolRegular.Timer24, null,

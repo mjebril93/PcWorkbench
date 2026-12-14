@@ -129,6 +129,70 @@
                 </Grid>
             </ui:Card>
 
+            <!-- Updates -->
+            <ui:Card Padding="20,16" Margin="0,0,0,10" DataContext="{Binding Updates}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,16,0">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon Symbol="ArrowCircleUp24" FontSize="18" Margin="0,0,8,0" VerticalAlignment="Center" Foreground="#FF6CCB5F"
+                                           Visibility="{Binding IsAvailable, Converter={StaticResource BoolToVisible}}" />
+                            <TextBlock Style="{StaticResource TextPrimary}" FontSize="16" FontWeight="SemiBold" Text="{Binding Headline}" />
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" TextWrapping="Wrap" Text="{Binding Detail}" />
+                        <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="#FFF5A04C" Margin="0,4,0,0" Text="{Binding Error}"
+                                   Visibility="{Binding Error, Converter={StaticResource NullToCollapsed}}" />
+                        <Grid Margin="0,8,0,0" Visibility="{Binding IsDownloading, Converter={StaticResource BoolToVisible}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ProgressBar Height="6" Maximum="100" Value="{Binding Progress}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Style="{StaticResource TextSecondary}" FontSize="12" Margin="10,0,0,0"
+                                       Text="{Binding Progress, StringFormat='{}{0:0}%'}" VerticalAlignment="Center" />
+                        </Grid>
+                        <Border Margin="0,10,0,0" Padding="12,10" CornerRadius="6" Background="#14FFFFFF"
+                                Visibility="{Binding Notes, Converter={StaticResource NullToCollapsed}}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource TextPrimary}" FontSize="13" FontWeight="SemiBold" Text="What's new" Margin="0,0,0,4" />
+                                <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" TextWrapping="Wrap" Text="{Binding Notes}" />
+                            </StackPanel>
+                        </Border>
+                        <CheckBox Content="Check for new versions once a day" IsChecked="{Binding CheckDaily}" Margin="0,8,0,0" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Top" MinWidth="170">
+                        <ui:Button Content="Update now" Appearance="Primary" Command="{Binding UpdateNowCommand}" HorizontalAlignment="Stretch" Margin="0,0,0,6"
+                                   Visibility="{Binding ShowUpdateButton, Converter={StaticResource BoolToVisible}}">
+                            <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowDownload24" /></ui:Button.Icon>
+                        </ui:Button>
+                        <ui:Button Content="Cancel download" Command="{Binding CancelDownloadCommand}" HorizontalAlignment="Stretch" Margin="0,0,0,6"
+                                   Visibility="{Binding IsDownloading, Converter={StaticResource BoolToVisible}}">
+                            <ui:Button.Icon><ui:SymbolIcon Symbol="Dismiss24" /></ui:Button.Icon>
+                        </ui:Button>
+                        <ui:Button Content="Get it on GitHub" Appearance="Primary" Command="{Binding OpenReleasePageCommand}" HorizontalAlignment="Stretch" Margin="0,0,0,6"
+                                   Visibility="{Binding ShowGitHubButton, Converter={StaticResource BoolToVisible}}">
+                            <ui:Button.Icon><ui:SymbolIcon Symbol="Open24" /></ui:Button.Icon>
+                        </ui:Button>
+                        <ui:Button Content="Check now" Command="{Binding CheckNowCommand}" HorizontalAlignment="Stretch" Margin="0,0,0,6"
+                                   IsEnabled="{Binding IsChecking, Converter={StaticResource Not}}"
+                                   Visibility="{Binding IsDownloading, Converter={StaticResource BoolToVisible}, ConverterParameter=invert}">
+                            <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowSync24" /></ui:Button.Icon>
+                        </ui:Button>
+                        <ui:Button Content="Skip this version" Command="{Binding SkipCommand}" HorizontalAlignment="Stretch" Margin="0,0,0,6"
+                                   Visibility="{Binding ShowSkipButton, Converter={StaticResource BoolToVisible}}">
+                            <ui:Button.Icon><ui:SymbolIcon Symbol="EyeOff24" /></ui:Button.Icon>
+                        </ui:Button>
+                        <ui:Button Content="Release notes" Command="{Binding OpenReleasePageCommand}" HorizontalAlignment="Stretch"
+                                   Visibility="{Binding ShowUpdateButton, Converter={StaticResource BoolToVisible}}">
+                            <ui:Button.Icon><ui:SymbolIcon Symbol="Open24" /></ui:Button.Icon>
+                        </ui:Button>
+                    </StackPanel>
+                </Grid>
+            </ui:Card>
+
             <!-- Command bar -->
             <ui:Card Padding="20,16" Margin="0,0,0,10">
                 <Grid>

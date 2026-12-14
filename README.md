@@ -68,6 +68,8 @@ dotnet publish src\PcWorkbench.App -c Release -r win-x64 --self-contained -p:Pub
 
 Then run `publish\PcWorkbench.exe`. To keep it, open **Settings → About & install → Install on this PC**: it adds Start menu and desktop shortcuts and an entry in Settings → Apps, and needs no admin.
 
+PcWorkbench checks GitHub once a day for a newer release and tells you once per version. **Settings → Updates → Update now** downloads it, checks the fingerprint GitHub lists for it, and restarts into the new version; your settings and history stay. The check can be switched off there, and nothing about your PC is sent.
+
 ## Build from source
 
 Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download).
