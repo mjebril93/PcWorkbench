@@ -16,8 +16,19 @@ public class AskTests
     [InlineData("how much does my pc cost in electricity", AskTopic.Power)]
     [InlineData("how did my last game run", AskTopic.Games)]
     [InlineData("is my drive full", AskTopic.Storage)]
+    [InlineData("what changed on my pc this week", AskTopic.Changes)]
+    [InlineData("did anything install itself", AskTopic.Changes)]
+    [InlineData("which phones can use the remote", AskTopic.Remote)]
+    [InlineData("why is my pc slow to start", AskTopic.Boot)]
     [InlineData("who won the world cup", AskTopic.None)]
+    [InlineData("my pc hangs when i open chrome", AskTopic.Slowdown)]
     public void Topics(string q, AskTopic expected) => Assert.True(expected == AskTopic.None ? AskRouter.Topics(q) == AskTopic.None : AskRouter.Topics(q).HasFlag(expected));
+
+    [Fact]
+    public void Changed_is_not_a_slowdown_question() => Assert.False(AskRouter.Topics("what changed on my pc this week").HasFlag(AskTopic.Slowdown));
+
+    [Fact]
+    public void Slow_to_start_is_only_about_start_up() => Assert.Equal(AskTopic.Boot, AskRouter.Topics("why is my pc slow to start"));
 
     [Theory]
     [InlineData("why was my pc slow last night", true)]

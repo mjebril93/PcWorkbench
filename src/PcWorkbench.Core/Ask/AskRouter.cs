@@ -9,6 +9,7 @@ public enum AskTopic
 {
     None = 0,
     Slowdown = 1, Temperature = 2, Internet = 4, Crashes = 8, Power = 16, Games = 32, Storage = 64, Memory = 128, Overview = 256,
+    Changes = 512, Remote = 1024, Boot = 2048,
 }
 
 /// <summary>The stretch of time a question is about ("last night", "at 3pm", "right now").</summary>
@@ -22,7 +23,7 @@ public static class AskRouter
 {
     private static readonly (AskTopic Topic, string[] Words)[] Keywords =
     [
-        (AskTopic.Slowdown, ["slow", "lag", "laggy", "sluggish", "freez", "froze", "busy", "high cpu", "processor", "cpu", "what happened", "hang", "unresponsive", "loud", "noisy", "fan"]),
+        (AskTopic.Slowdown, ["slow", "lag", "laggy", "sluggish", "freez", "froze", "busy", "high cpu", "processor", "cpu", "what happened", "hanging", "hangs", "hung", "unresponsive", "loud", "noisy", "fan"]),
         (AskTopic.Temperature, ["hot", "temp", "heat", "overheat", "cool", "fan", "dust", "thermal", "°"]),
         (AskTopic.Internet, ["internet", "network", "wifi", "wi-fi", "download", "upload", "bandwidth", "data usage", "using data", "connect", "talking to", "online", "ping", "server"]),
         (AskTopic.Crashes, ["crash", "blue screen", "bsod", "restart", "reboot", "shut down", "shutdown", "turned off", "stop code", "stability"]),
@@ -30,6 +31,10 @@ public static class AskRouter
         (AskTopic.Games, ["game", "gaming", "fps", "frame", "stutter", "throttl", "played"]),
         (AskTopic.Storage, ["disk", "drive", "storage", "space", "ssd", "hdd", "full", "free up"]),
         (AskTopic.Memory, ["ram", "memory"]),
+        (AskTopic.Changes, ["changed", "change", "install", "new program", "new app", "added", "sentinel", "suspicious", "virus", "malware", "hack",
+            "hosts file", "defender", "scheduled task", "new service", "sneak", "behind my back", "without asking", "by itself"]),
+        (AskTopic.Remote, ["phone", "remote", "paired", "mobile"]),
+        (AskTopic.Boot, ["boot", "start up", "start-up", "startup", "slow to start", "to start", "starting up", "turn on", "switch on"]),
         (AskTopic.Overview, ["how is my pc", "how's my pc", "hows my pc", "is my pc ok", "is my pc okay", "health", "status", "anything wrong", "any problem", "check my pc", "is everything ok"]),
     ];
 
@@ -42,6 +47,8 @@ public static class AskRouter
         var topics = AskTopic.None;
         foreach (var (topic, words) in Keywords)
             if (words.Any(w => q.Contains(w, StringComparison.Ordinal))) topics |= topic;
+        // "Slow to start" is about start-up time, not about the PC being slow while in use.
+        if (topics.HasFlag(AskTopic.Boot)) topics &= ~AskTopic.Slowdown;
         return topics;
     }
 
@@ -90,8 +97,11 @@ public static class AskPrompt
         "If the facts don't answer the question, say you don't know in one sentence. " +
         "Never invent numbers, programs, times or causes. Don't mention 'the facts'; just answer. " +
         "If something needs fixing, say what to do in a few words. " +
+        "For changes Sentinel noticed: say what changed and how it was rated (Normal, Worth a look, Check this). Sentinel can't tell whether you agreed to a change, " +
+        "so never say something was done without asking, or is a virus, unless a fact says so; a changed service usually means its app updated. " +
+        "For those, suggest the Sentinel page. " +
         "Only suggest these PcWorkbench pages: Timeline, Crashes, Connections, Power and cost, Game reports, Hardware monitor, " +
-        "Processes, Startup apps, Junk cleaner, Disk usage, Drivers. Write plain text: no markdown, no bold, no lists.";
+        "Processes, Startup apps, Sentinel, Phone remote, Junk cleaner, Disk usage, Drivers. Write plain text: no markdown, no bold, no lists.";
 
     public static string Build(string question, IReadOnlyList<string> facts)
     {

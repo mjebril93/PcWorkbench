@@ -52,6 +52,8 @@ public partial class AskViewModel : ObservableObject
         "How much does my PC cost in electricity?",
         "How did my last game run?",
         "How is my PC doing?",
+        "What changed on my PC this week?",
+        "Why is my PC slow to start?",
     ];
 
     [ObservableProperty] private bool _isReady;

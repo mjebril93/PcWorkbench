@@ -5,6 +5,7 @@ using PcWorkbench.Core.Battery;
 using PcWorkbench.Core.Common;
 using PcWorkbench.Core.Crashes;
 using PcWorkbench.Core.Hardware;
+using PcWorkbench.Core.Sentinel;
 using PcWorkbench.Core.Settings;
 using PcWorkbench.Core.SystemInfo;
 using PcWorkbench.Core.Timeline;
@@ -26,12 +27,19 @@ public sealed class AskService : IDisposable
     private readonly GameWatcher _games;
     private readonly CoolingWatcher _cooling;
     private readonly IBatteryService _batteries;
+    private readonly SentinelEngine _sentinel;
+    private readonly RemoteServer _remote;
+    private readonly BootService _boot;
     private readonly AiEngine _engine = new();
     private AiCatalog.PcSetup? _setup;
 
     public AskService(ISettingsStore settings, TimelineStore timeline, IHardwareMonitorService monitor, ConnectionService connections,
-        CrashService crashes, EnergyRecorder energy, GameWatcher games, CoolingWatcher cooling, IBatteryService batteries)
+        CrashService crashes, EnergyRecorder energy, GameWatcher games, CoolingWatcher cooling, IBatteryService batteries,
+        SentinelEngine sentinel, RemoteServer remote, BootService boot)
     {
+        _sentinel = sentinel;
+        _remote = remote;
+        _boot = boot;
         _settings = settings;
         _timeline = timeline;
         _monitor = monitor;
@@ -112,6 +120,17 @@ public sealed class AskService : IDisposable
             if (topics.HasFlag(AskTopic.Power))
                 facts.AddRange(AskFacts.Power(_energy.Store.Days(now.Date.AddDays(-62)), now, _energy.Price, _energy.Currency, _energy.NowWatts(_monitor.Latest)));
             if (topics.HasFlag(AskTopic.Games)) facts.AddRange(AskFacts.Games(_games.Store.All, _games.NowPlaying));
+            if (topics.HasFlag(AskTopic.Changes))
+            {
+                // "What changed?" with no time in it means the last week, not the last day.
+                var changesPeriod = period.Label is "the last 24 hours" or "right now" ? new AskPeriod(now.Date.AddDays(-6), now, "the last 7 days") : period;
+                facts.AddRange(AskFacts.Changes(SentinelExplainer.Group(_sentinel.Changes), changesPeriod, e => SentinelExplainer.Explain(e),
+                    e => e.Renewed ? $"{char.ToUpperInvariant(WatchKind.Label(e.Change.Kind)[0])}{WatchKind.Label(e.Change.Kind)[1..]} renewed" : e.Change.Title));
+            }
+            if (topics.HasFlag(AskTopic.Remote))
+                facts.AddRange(AskFacts.Remote(_settings.Current.RemoteEnabled, _remote.IsRunning, _remote.Devices.All,
+                    _settings.Current.RemoteEnabled && PcWorkbench.Core.Remote.RemoteNetwork.OnPublicNetwork(), now));
+            if (topics.HasFlag(AskTopic.Boot)) facts.AddRange(AskFacts.Boot(_boot.Get(), BootService.CanRead, now));
             if (topics.HasFlag(AskTopic.Overview))
                 facts.AddRange(AskFacts.Overview(Latest(), head.CpuTemp, head.GpuTemp,
                     CrashExplainer.Summarize(_crashes.Since(now.AddDays(-7)), "this week", _crashes.GraphicsDriver), drives, cooling));

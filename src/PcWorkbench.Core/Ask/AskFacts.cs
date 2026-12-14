@@ -137,4 +137,55 @@ public static class AskFacts
         foreach (var d in drives.Where(d => d.Total > 0 && d.Free * 10 < d.Total))
             yield return $"Drive {d.Name} is nearly full: {ByteSize.Format(d.Free)} free.";
     }
+
+    /// <summary>What Sentinel noticed: counts by verdict, then the changes worth knowing about (routine Windows housekeeping only counted).</summary>
+    public static IEnumerable<string> Changes(IReadOnlyList<Sentinel.SentinelEntry> entries, AskPeriod period, Func<Sentinel.SentinelEntry, Sentinel.Explanation> explain,
+        Func<Sentinel.SentinelEntry, string> title)
+    {
+        var inPeriod = entries.Where(e => e.Change.Time >= period.From && e.Change.Time <= period.To)
+            .Select(e => (Entry: e, Why: explain(e))).ToList();
+        var notable = inPeriod.Where(x => x.Why.Verdict != Sentinel.Verdict.Routine).ToList();
+        int routine = inPeriod.Count - notable.Count;
+        string housekeeping = routine == 0 ? "" : $" ({routine} routine Windows housekeeping change{(routine == 1 ? "" : "s")} too, nothing to do)";
+        if (notable.Count == 0)
+        {
+            yield return $"Sentinel noticed no changes to startup apps, services, scheduled tasks, the hosts file, Defender exclusions or mic/camera use in {period.Label}{housekeeping}.";
+            yield break;
+        }
+        int check = notable.Count(x => x.Why.Verdict == Sentinel.Verdict.Check), look = notable.Count(x => x.Why.Verdict == Sentinel.Verdict.WorthALook);
+        yield return $"Sentinel noticed {notable.Count} change{(notable.Count == 1 ? "" : "s")} in {period.Label}: " +
+                     $"{check} marked Check this, {look} Worth a look, {notable.Count - check - look} Normal{housekeeping}.";
+        foreach (var (e, why) in notable.OrderByDescending(x => x.Why.Verdict).ThenByDescending(x => x.Entry.Change.Time).Take(8))
+            yield return $"{e.Change.Time:ddd d MMM HH:mm}: {title(e)}: {why.Name}" + (why.Source is { } src ? $" ({src})" : "") +
+                         $". Verdict: {Sentinel.SentinelExplainer.VerdictLabel(why.Verdict)}. {why.VerdictText}";
+        if (notable.Count > 8) yield return $"{notable.Count - 8} more on the Sentinel page.";
+    }
+
+    /// <summary>The phone remote: on or off, which phones can use it, and whether the network lets them in.</summary>
+    public static IEnumerable<string> Remote(bool enabled, bool running, IReadOnlyList<Remote.PairedDevice> phones, bool publicNetwork, DateTime now)
+    {
+        yield return !enabled ? "The phone remote is switched off (Phone remote page)."
+            : running ? "The phone remote is on: paired phones on your home network can see status, control sound and power, and end programs."
+            : "The phone remote is switched on but isn't running (it needs PcWorkbench to run as administrator).";
+        if (phones.Count == 0) yield return "No phones are paired, so no phone can use the remote.";
+        else
+        {
+            yield return $"{phones.Count} paired phone{(phones.Count == 1 ? "" : "s")} can use it: " + string.Join("; ", phones.Select(p =>
+                $"{p.Name} (paired {p.Paired:d MMM yyyy}" + (p.LastSeen is { } seen ? $", last used {(seen.Date == now.Date ? "today" : seen.Date == now.Date.AddDays(-1) ? "yesterday" : seen.ToString("d MMM"))} at {seen:HH:mm})" : ", never used since)"))) + ".";
+            yield return "A phone can be removed on the Phone remote page; it then can't connect again without pairing.";
+        }
+        if (enabled && publicNetwork)
+            yield return "Windows treats the current network as Public, so phones can't connect until it is set to Private in Windows Settings.";
+    }
+
+    /// <summary>Start-up time from Windows' own measurements.</summary>
+    public static IEnumerable<string> Boot(Boot.BootHistory h, bool canRead, DateTime now)
+    {
+        if (!canRead) { yield return "Start-up times need PcWorkbench to run as administrator (Windows only lets administrators read them)."; yield break; }
+        if (h.Boots.Count == 0) { yield return "Windows hasn't recorded any start-up times yet."; yield break; }
+        yield return PcWorkbench.Core.Boot.BootAnalysis.Headline(h, now);
+        if (PcWorkbench.Core.Boot.BootAnalysis.Trend(h, now) is { } trend) yield return trend;
+        foreach (var c in PcWorkbench.Core.Boot.BootAnalysis.TopCulprits(h, now.AddDays(-30), 3))
+            yield return $"In the last 30 days {c.Friendly} ({PcWorkbench.Core.Boot.BootAnalysis.KindLabel(c.Kind).ToLowerInvariant()}) slowed {c.Starts} start{(c.Starts == 1 ? "" : "s")} by about {PcWorkbench.Core.Boot.BootAnalysis.Duration(c.AverageDelayMs)} each. {PcWorkbench.Core.Boot.BootAnalysis.Advice(c.Kind)}";
+    }
 }
