@@ -119,6 +119,7 @@ public partial class App : Application
                 services.AddSingleton<CrashService>();
                 services.AddSingleton<CrashWatcher>();
                 services.AddSingleton<UpdateService>();
+                services.AddSingleton<BootService>();
                 services.AddSingleton<AskService>();
                 services.AddSingleton<AskViewModel>();
                 services.AddSingleton<AskPage>();
@@ -247,6 +248,9 @@ public partial class App : Application
         var updates = _host.Services.GetRequiredService<UpdateService>();
         updates.ShowRequested += (_, _) => ShowMainWindow(typeof(SettingsPage));
         updates.Start();
+        var boot = _host.Services.GetRequiredService<BootService>();
+        boot.ShowRequested += (_, _) => ShowMainWindow(typeof(StartupPage));
+        boot.Start();
         _host.Services.GetRequiredService<MouseService>().Start();
 
         var window = _host.Services.GetRequiredService<MainWindow>();
@@ -412,6 +416,7 @@ public partial class App : Application
             _host.Services.GetService<CoolingWatcher>()?.Dispose();
             _host.Services.GetService<CrashWatcher>()?.Dispose();
             _host.Services.GetService<UpdateService>()?.Dispose();
+            _host.Services.GetService<BootService>()?.Dispose();
             _host.Services.GetService<ConnectionService>()?.Dispose();
             _host.Services.GetService<AskService>()?.Dispose();
             _host.Services.GetService<RemoteServer>()?.Dispose();

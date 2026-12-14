@@ -9,6 +9,7 @@ using PcWorkbench.App.ViewModels;
 using PcWorkbench.App.Views.Pages;
 using PcWorkbench.Core.Ask;
 using PcWorkbench.Core.Battery;
+using PcWorkbench.Core.Boot;
 using PcWorkbench.Core.CommandBar;
 using PcWorkbench.Core.Common;
 using PcWorkbench.Core.Hardware;
@@ -582,7 +583,8 @@ public partial class CommandBarViewModel : ObservableObject
             new("GPU", ["gpu load", "graphics"], Gpu),
             new("Memory", ["ram", "memory usage"], Memory),
             new("Disk space", ["space", "free space", "drives", "storage", "disk"], Disks),
-            new("Uptime", ["how long on", "boot time", "since restart"], Uptime),
+            new("Uptime", ["how long on", "since restart"], Uptime),
+            new("Start-up time", ["boot time", "slow start", "slow to start", "startup time", "slow boot", "why is my pc slow to start", "how long to start"], BootAnswer),
             new("IP address", ["ip", "my ip", "local ip"], Ip),
             new("Internet", ["online", "connection", "am i online", "network status"], Internet),
             new("Wi-Fi", ["wifi", "wireless", "signal", "ssid"], WifiAnswer),
@@ -606,6 +608,23 @@ public partial class CommandBarViewModel : ObservableObject
                 yield return item;
             }
         }
+    }
+
+    private IEnumerable<CommandItem> BootAnswer()
+    {
+        if (!BootService.CanRead)
+        {
+            yield return Info("Start-up time needs administrator", "Windows only lets administrator programs read how long each start took",
+                SymbolRegular.Timer24, typeof(StartupPage));
+            yield break;
+        }
+        var h = _services.GetRequiredService<BootService>().Get();
+        string? trend = BootAnalysis.Trend(h, DateTime.Now);
+        var top = BootAnalysis.TopCulprits(h, DateTime.Now.AddDays(-30), 1).FirstOrDefault();
+        string sub = string.Join("  ·  ", new[] { trend, top is null ? null : $"Most often slowed by {top.Friendly} (+{BootAnalysis.Duration(top.AverageDelayMs)})" }
+            .Where(x => x is not null));
+        var item = Info(BootAnalysis.Headline(h, DateTime.Now), sub.Length > 0 ? sub : "Opens Startup apps", SymbolRegular.Timer24, typeof(StartupPage));
+        yield return new CommandItem { Title = item.Title, Subtitle = item.Subtitle, Icon = item.Icon, Kind = item.Kind, Run = item.Run, Wrap = true };
     }
 
     private static CommandItem Info(string title, string? subtitle, SymbolRegular icon, Type? page, string? copy = null) => new()
@@ -1039,7 +1058,9 @@ public partial class CommandBarViewModel : ObservableObject
     /// <summary>"what's using cpu", "memory hogs"… → the top processes, each endable.</summary>
     private IEnumerable<CommandItem> HogItems(string text)
     {
-        bool cpu = Fuzzy.Best(text, "what's using cpu", ["cpu hogs", "top cpu", "why is my pc slow", "slow pc"]) >= 650;
+        // "slow to start" / "slow boot" is about start-up time, not what's busy now.
+        bool aboutStarting = text.Contains("start", StringComparison.OrdinalIgnoreCase) || text.Contains("boot", StringComparison.OrdinalIgnoreCase);
+        bool cpu = !aboutStarting && Fuzzy.Best(text, "what's using cpu", ["cpu hogs", "top cpu", "why is my pc slow", "slow pc"]) >= 650;
         bool mem = !cpu && Fuzzy.Best(text, "what's using memory", ["memory hogs", "ram hogs", "top memory", "what's using ram"]) >= 650;
         if (!cpu && !mem) yield break;
         int self = Environment.ProcessId;

@@ -41,6 +41,12 @@ public sealed class AppSettings
     /// <summary>Time of the newest blue screen already notified about, so each one is reported once.</summary>
     public DateTime? BlueScreenSeen { get; set; }
 
+    /// <summary>The latest Windows start already checked for "slower than usual".</summary>
+    public DateTime? BootSeen { get; set; }
+
+    /// <summary>When the last "slow to start" notification was shown (at most one a week).</summary>
+    public DateTime? BootAlertShown { get; set; }
+
     /// <summary>Electricity price per kWh in the user's currency; null until they enter it (Power page).</summary>
     public double? ElectricityPrice { get; set; }
 

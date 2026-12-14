@@ -24,7 +24,7 @@ Built with C# / WPF on .NET 10.
 - **Disk usage:** largest folders and files on any drive
 
 **Control**
-- **Startup apps:** switch sign-in programs on/off, staying in sync with Task Manager
+- **Startup apps:** switch sign-in programs on/off, staying in sync with Task Manager. A **Start-up time** card (as administrator) shows how long Windows took to start, compared with your usual, a chart of the last 30 starts and what slowed them down (apps, drivers, services), with a button to switch a slow startup app off. One notification, at most weekly, after a start that was clearly slower than usual
 - **Services:** start/stop and start-type changes, with core Windows services locked and a revert list
 - **Processes:** live list with End task
 - **Installed apps, App updates (winget), Drivers (Windows Update)**

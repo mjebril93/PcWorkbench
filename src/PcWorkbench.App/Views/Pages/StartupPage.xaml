@@ -53,7 +53,91 @@
         </StackPanel>
 
         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
-            <ItemsControl Margin="0,0,14,0" ItemsSource="{Binding View}">
+            <StackPanel Margin="0,0,14,0">
+            <!-- Start-up time -->
+            <ui:Card Margin="0,0,0,12" Padding="16,12">
+                <StackPanel>
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding BootNeedsAdmin}" Value="True">
+                                    <Setter Property="Opacity" Value="0.6" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                        <ui:SymbolIcon Symbol="Timer24" FontSize="20" Margin="0,0,8,0" VerticalAlignment="Center" />
+                        <TextBlock Text="Start-up time" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" VerticalAlignment="Center" />
+                        <Border Margin="10,0,0,0" Padding="8,2" CornerRadius="4" VerticalAlignment="Center" Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                Visibility="{Binding BootNeedsAdmin, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Style="{StaticResource Secondary}" Text="Needs administrator" />
+                        </Border>
+                    </StackPanel>
+                    <TextBlock FontSize="14" TextWrapping="Wrap" Text="{Binding BootHeadline}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                    <TextBlock Style="{StaticResource Secondary}" FontSize="13" Margin="0,2,0,0" TextWrapping="Wrap" Text="{Binding BootTrend}"
+                               Visibility="{Binding BootTrend, Converter={StaticResource NullToCollapsed}}" />
+
+                    <ItemsControl ItemsSource="{Binding BootBars}" Height="84" Margin="0,12,0,0" HorizontalAlignment="Left"
+                                  Visibility="{Binding HasBoots, Converter={StaticResource BoolToVis}}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Width="14" Margin="0,0,4,0" Height="{Binding Height}" VerticalAlignment="Bottom" CornerRadius="2,2,0,0"
+                                        Background="{Binding Fill}" ToolTip="{Binding Tip}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Style="{StaticResource Secondary}" Margin="0,4,0,0" Text="{Binding BootChartLabel}"
+                               Visibility="{Binding BootChartLabel, Converter={StaticResource NullToCollapsed}}" />
+
+                    <TextBlock Text="What slowed starts down in the last 30 days" FontSize="13" FontWeight="SemiBold" Margin="0,14,0,6"
+                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                               Visibility="{Binding HasCulprits, Converter={StaticResource BoolToVis}}" />
+                    <ItemsControl ItemsSource="{Binding BootCulprits}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Margin="0,0,0,6" Padding="12,8" CornerRadius="6" Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Margin="0,0,12,0">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock FontSize="14" FontWeight="SemiBold" Text="{Binding Name}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                                <Border Margin="8,0,0,0" Padding="6,1" CornerRadius="4" VerticalAlignment="Center" Background="{DynamicResource ControlFillColorTertiaryBrush}">
+                                                    <TextBlock Style="{StaticResource Secondary}" Text="{Binding Kind}" />
+                                                </Border>
+                                            </StackPanel>
+                                            <TextBlock Style="{StaticResource Secondary}" FontSize="13" Text="{Binding Detail}" TextWrapping="Wrap" />
+                                            <TextBlock Style="{StaticResource Secondary}" FontSize="13" Text="{Binding Advice}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <ui:Button Content="Switch off at startup" Command="{Binding DataContext.DisableCulpritCommand, ElementName=Root}" CommandParameter="{Binding}"
+                                                       Visibility="{Binding CanDisable, Converter={StaticResource BoolToVis}}">
+                                                <ui:Button.Icon><ui:SymbolIcon Symbol="Power24" /></ui:Button.Icon>
+                                            </ui:Button>
+                                            <ui:Button Content="Drivers" Command="{Binding DataContext.OpenCulpritPageCommand, ElementName=Root}" CommandParameter="{Binding}"
+                                                       Visibility="{Binding IsDriver, Converter={StaticResource BoolToVis}}">
+                                                <ui:Button.Icon><ui:SymbolIcon Symbol="DeveloperBoard24" /></ui:Button.Icon>
+                                            </ui:Button>
+                                            <ui:Button Content="Services" Command="{Binding DataContext.OpenCulpritPageCommand, ElementName=Root}" CommandParameter="{Binding}"
+                                                       Visibility="{Binding IsService, Converter={StaticResource BoolToVis}}">
+                                                <ui:Button.Icon><ui:SymbolIcon Symbol="Settings24" /></ui:Button.Icon>
+                                            </ui:Button>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ui:Card>
+
+            <ItemsControl ItemsSource="{Binding View}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <ui:Card Margin="0,0,0,6" Padding="16,10">
@@ -108,6 +192,7 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+            </StackPanel>
         </ScrollViewer>
     </Grid>
 </Page>

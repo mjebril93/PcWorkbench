@@ -1,11 +1,15 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Windows;
 using System.Windows.Data;
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.DependencyInjection;
 using PcWorkbench.App.Services;
+using PcWorkbench.App.Views.Pages;
+using PcWorkbench.Core.Boot;
 using PcWorkbench.Core.Startup;
 using PcWorkbench.Core.SystemInfo;
 using Wpf.Ui.Controls;
@@ -59,10 +63,46 @@ public partial class StartupItem : ObservableObject
     }
 }
 
+/// <summary>One bar in the start-up time chart.</summary>
+public sealed record BootBar(double Height, string Tip, Brush Fill);
+
+/// <summary>Something that slowed starts down, on the Boot time card.</summary>
+public sealed partial class BootCulpritItem(BootCulprit culprit, int starts, StartupItem? startup) : ObservableObject
+{
+    public BootCulprit Culprit { get; } = culprit;
+    public string Name => Culprit.Friendly;
+    public string Kind => BootAnalysis.KindLabel(Culprit.Kind);
+    public string Detail => $"About +{BootAnalysis.Duration(Culprit.AverageDelayMs)} each time · in {Culprit.Starts} of the last {starts} starts" +
+                            (Culprit.Friendly.Equals(Culprit.Name, StringComparison.OrdinalIgnoreCase) ? "" : $" · {Culprit.Name}");
+    public string Advice => Startup is { IsEnabled: false } ? "Already switched off at startup." : BootAnalysis.Advice(Culprit.Kind);
+    public StartupItem? Startup { get; } = startup;
+    public bool CanDisable => Startup is { IsEnabled: true, CanToggle: true };
+    public bool IsDriver => Culprit.Kind == SlowdownKind.Driver;
+    public bool IsService => Culprit.Kind == SlowdownKind.Service;
+    public void Changed()
+    {
+        OnPropertyChanged(nameof(CanDisable));
+        OnPropertyChanged(nameof(Advice));
+    }
+}
+
 public partial class StartupViewModel : ObservableObject
 {
     private readonly IStartupManager _manager;
+    private readonly BootService _boot;
+    private readonly IServiceProvider _services;
     private bool _loaded;
+
+    // ---- Boot time card
+
+    public bool BootNeedsAdmin { get; } = !BootService.CanRead;
+    [ObservableProperty] private bool _hasBoots;
+    [ObservableProperty] private string _bootHeadline = "Reading Windows' start-up records…";
+    [ObservableProperty] private string? _bootTrend;
+    [ObservableProperty] private string? _bootChartLabel;
+    public ObservableCollection<BootBar> BootBars { get; } = [];
+    public ObservableCollection<BootCulpritItem> BootCulprits { get; } = [];
+    [ObservableProperty] private bool _hasCulprits;
 
     public ObservableCollection<StartupItem> Items { get; } = [];
     public ICollectionView View { get; }
@@ -79,9 +119,11 @@ public partial class StartupViewModel : ObservableObject
 
     public bool ShowAdminNote { get; } = !Elevation.IsElevated;
 
-    public StartupViewModel(IStartupManager manager)
+    public StartupViewModel(IStartupManager manager, BootService boot, IServiceProvider services)
     {
         _manager = manager;
+        _boot = boot;
+        _services = services;
         View = CollectionViewSource.GetDefaultView(Items);
         View.Filter = o => o is StartupItem i && Matches(i);
         View.SortDescriptions.Add(new SortDescription(nameof(StartupItem.Name), ListSortDirection.Ascending));
@@ -120,6 +162,87 @@ public partial class StartupViewModel : ObservableObject
         finally
         {
             IsLoading = false;
+        }
+        await LoadBootAsync();
+    }
+
+    private async Task LoadBootAsync()
+    {
+        if (BootNeedsAdmin)
+        {
+            BootHeadline = "Windows only lets administrator programs read how long each start took. Restart PcWorkbench as administrator to see it.";
+            return;
+        }
+        var h = await Task.Run(() => _boot.Get(fresh: true));
+        HasBoots = h.Boots.Count > 0;
+        BootHeadline = BootAnalysis.Headline(h, DateTime.Now);
+        BootTrend = BootAnalysis.Trend(h, DateTime.Now);
+
+        BootBars.Clear();
+        var recent = h.Boots.Take(30).Reverse().ToList();
+        double max = Math.Max(1, recent.Count == 0 ? 1 : recent.Max(b => b.TotalMs));
+        var normal = (Brush)Application.Current.FindResource("SystemAccentColorPrimaryBrush");
+        var slow = new SolidColorBrush(Color.FromRgb(0xE5, 0x48, 0x4D));
+        var update = new SolidColorBrush(Color.FromRgb(0x80, 0x80, 0x80));
+        foreach (var b in recent)
+        {
+            double? usual = BootAnalysis.UsualBefore(b, h);
+            bool clearlySlower = BootAnalysis.IsClearlySlower(b, usual);
+            string tip = $"{b.Start:ddd d MMM, HH:mm}: {BootAnalysis.Duration(b.TotalMs)} (desktop after {BootAnalysis.Duration(b.DesktopMs)})" +
+                         (b.AfterUpdate ? "\nFinished installing Windows updates" : clearlySlower ? $"\n{BootAnalysis.Duration(b.TotalMs - usual!.Value)} slower than usual" : "");
+            if (BootAnalysis.CulpritsOf(b, h).FirstOrDefault(c => c.DelayMs >= 1000) is { } worst)
+                tip += $"\nSlowest: {worst.Friendly}, +{BootAnalysis.Duration(worst.DelayMs)}";
+            BootBars.Add(new BootBar(Math.Max(4, 80 * b.TotalMs / max), tip, b.AfterUpdate ? update : clearlySlower ? slow : normal));
+        }
+        BootChartLabel = recent.Count switch
+        {
+            0 => null,
+            1 => "1 start recorded",
+            _ => $"Last {recent.Count} starts, oldest on the left · red: clearly slower than usual · grey: finishing Windows updates",
+        };
+
+        BootCulprits.Clear();
+        int starts = h.Boots.Count(b => b.Start >= DateTime.Now.AddDays(-30));
+        foreach (var c in BootAnalysis.TopCulprits(h, DateTime.Now.AddDays(-30), 4))
+            BootCulprits.Add(new BootCulpritItem(c, starts, c.Kind == SlowdownKind.App ? MatchStartup(c.Name) : null));
+        HasCulprits = BootCulprits.Count > 0;
+    }
+
+    /// <summary>The startup entry that runs this program (Windows names it by file name).</summary>
+    private StartupItem? MatchStartup(string exe) =>
+        Items.FirstOrDefault(i => i.Entry.ExecutablePath is { } p && System.IO.Path.GetFileName(p).Equals(System.IO.Path.GetFileName(exe), StringComparison.OrdinalIgnoreCase));
+
+    [RelayCommand]
+    private async Task DisableCulpritAsync(BootCulpritItem item)
+    {
+        if (item.Startup is not { IsEnabled: true, CanToggle: true } s) return;
+        var ask = new Wpf.Ui.Controls.MessageBox
+        {
+            Title = $"Stop {s.Name} starting with Windows?",
+            Content = $"{s.Name} won't open by itself when you sign in. Nothing is uninstalled, and you can still open it yourself. " +
+                      "Switch it back on any time in the list below.",
+            PrimaryButtonText = "Switch off at startup",
+            CloseButtonText = "Cancel",
+        };
+        if (await ask.ShowDialogAsync() != Wpf.Ui.Controls.MessageBoxResult.Primary) return;
+        s.IsEnabled = false;   // runs the same switch as the list below (saves the original first, can be undone)
+        await Task.Delay(300);
+        item.Changed();
+    }
+
+    [RelayCommand]
+    private void OpenCulpritPage(BootCulpritItem item)
+    {
+        var app = (App)Application.Current;
+        if (item.IsDriver)
+        {
+            app.ShowMainWindow(typeof(DriversPage));
+            _services.GetRequiredService<DriversViewModel>().Search = System.IO.Path.GetFileNameWithoutExtension(item.Culprit.Name);
+        }
+        else if (item.IsService)
+        {
+            app.ShowMainWindow(typeof(ServicesPage));
+            _services.GetRequiredService<ServicesViewModel>().Search = item.Culprit.Name;
         }
     }
 
