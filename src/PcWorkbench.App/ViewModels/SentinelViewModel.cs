@@ -13,15 +13,42 @@ using Wpf.Ui.Controls;
 
 namespace PcWorkbench.App.ViewModels;
 
-public sealed class SentinelChangeItem(SentinelChange change)
+public sealed class SentinelChangeItem
 {
-    public SentinelChange Change { get; } = change;
-    public string Title => Change.Title;
-    public string Name => Change.Name;
+    public SentinelChangeItem(SentinelEntry entry)
+    {
+        Entry = entry;
+        Explained = SentinelExplainer.Explain(entry);
+    }
 
+    public SentinelEntry Entry { get; }
+    public SentinelChange Change => Entry.Change;
+    public Explanation Explained { get; }
+    public bool IsRoutine => Explained.Verdict == Verdict.Routine;
+
+    public string Title => Entry.Renewed
+        ? $"{char.ToUpperInvariant(WatchKind.Label(Change.Kind)[0])}{WatchKind.Label(Change.Kind)[1..]} renewed"
+        : Change.Title;
+
+    public string Name => Explained.Name;
+    public string? Source => Explained.Source;
+    public bool HasSource => !string.IsNullOrWhiteSpace(Source);
+    public string VerdictLabel => SentinelExplainer.VerdictLabel(Explained.Verdict);
+    public string VerdictText => Explained.VerdictText;
+    public string VerdictColor => Explained.Verdict switch
+    {
+        Verdict.Check => "#FFE5484D",
+        Verdict.WorthALook => "#FFF5A04C",
+        _ => "#FF6CCB5F",
+    };
+
+    /// <summary>The exact name and command, for anyone who wants them (tooltip).</summary>
+    public string Raw => string.IsNullOrWhiteSpace(Change.Detail) ? Change.Name : $"{Change.Name}\n{Change.Detail}";
+
+    /// <summary>Only a changed command is spelled out on the card; everything else is in <see cref="Source"/>.</summary>
     public string? Details => Change.Type == ChangeType.Changed && Change.OldDetail is not null
         ? $"Was: {Change.OldDetail}\nNow: {Change.Detail}"
-        : Change.Detail;
+        : null;
 
     public bool HasDetails => !string.IsNullOrWhiteSpace(Details);
 
@@ -50,9 +77,9 @@ public sealed class SentinelChangeItem(SentinelChange change)
         _ => SymbolRegular.Info24,
     };
 
-    public bool IsWarning => Change.Kind is WatchKind.DefenderExclusion or WatchKind.Hosts or WatchKind.Crash && Change.Type != ChangeType.Removed;
+    public bool IsWarning => Explained.Verdict >= Verdict.WorthALook;
 
-    public string? ReviewLabel => Change.Type == ChangeType.Removed && Change.Kind != WatchKind.Hosts ? null : Change.Kind switch
+    public string? ReviewLabel => Change.Type == ChangeType.Removed && !Entry.Renewed && Change.Kind != WatchKind.Hosts ? null : Change.Kind switch
     {
         WatchKind.Startup => "Startup apps",
         WatchKind.Service => "Services",
@@ -94,6 +121,7 @@ public partial class SentinelViewModel : ObservableObject
 
     public ObservableCollection<SentinelChangeItem> New { get; } = [];
     public ObservableCollection<SentinelChangeItem> Earlier { get; } = [];
+    public ObservableCollection<SentinelChangeItem> Housekeeping { get; } = [];
     public bool IsElevated { get; } = Elevation.IsElevated;
 
     [ObservableProperty] private bool _enabled;
@@ -103,6 +131,8 @@ public partial class SentinelViewModel : ObservableObject
     [ObservableProperty] private bool _hasNew;
     [ObservableProperty] private bool _hasEarlier;
     [ObservableProperty] private bool _nothingYet;
+    [ObservableProperty] private bool _hasHousekeeping;
+    [ObservableProperty] private string _housekeepingHeader = "";
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CheckNowCommand))]
@@ -146,14 +176,29 @@ public partial class SentinelViewModel : ObservableObject
 
     public void Reload()
     {
-        var all = _engine.Changes;
+        var rows = SentinelExplainer.Group(_engine.Changes).Select(e => new SentinelChangeItem(e)).ToList();
+
+        // Windows looking after itself is never "new": mark it seen so it doesn't wait for an OK.
+        var routineUnseen = rows.Where(r => r.IsRoutine && !r.Entry.Acknowledged).SelectMany(r => r.Entry.Ids).ToList();
+        if (routineUnseen.Count > 0)
+        {
+            _engine.Acknowledge(routineUnseen);
+            rows = SentinelExplainer.Group(_engine.Changes).Select(e => new SentinelChangeItem(e)).ToList();
+        }
+
         New.Clear();
         Earlier.Clear();
-        foreach (var c in all.Where(c => !c.Acknowledged)) New.Add(new SentinelChangeItem(c));
-        foreach (var c in all.Where(c => c.Acknowledged).Take(MaxEarlierShown)) Earlier.Add(new SentinelChangeItem(c));
+        Housekeeping.Clear();
+        foreach (var r in rows.Where(r => !r.IsRoutine && !r.Entry.Acknowledged)) New.Add(r);
+        foreach (var r in rows.Where(r => !r.IsRoutine && r.Entry.Acknowledged).Take(MaxEarlierShown)) Earlier.Add(r);
+        foreach (var r in rows.Where(r => r.IsRoutine).Take(MaxEarlierShown)) Housekeeping.Add(r);
         HasNew = New.Count > 0;
         HasEarlier = Earlier.Count > 0;
-        NothingYet = !HasNew && !HasEarlier;
+        HasHousekeeping = Housekeeping.Count > 0;
+        int today = Housekeeping.Count(h => h.Change.Time.Date == DateTime.Today);
+        HousekeepingHeader = $"Windows housekeeping: {Housekeeping.Count} routine change{(Housekeeping.Count == 1 ? "" : "s")}"
+                             + (today > 0 ? $", {today} today" : "") + ". Nothing to do.";
+        NothingYet = !HasNew && !HasEarlier && !HasHousekeeping;
         UpdateStatus();
     }
 
@@ -177,14 +222,14 @@ public partial class SentinelViewModel : ObservableObject
     [RelayCommand]
     private void Acknowledge(SentinelChangeItem item)
     {
-        _engine.Acknowledge([item.Change.Id]);
+        _engine.Acknowledge(item.Entry.Ids);
         Reload();
     }
 
     [RelayCommand]
     private void AcknowledgeAll()
     {
-        _engine.Acknowledge(New.Select(n => n.Change.Id));
+        _engine.Acknowledge(New.SelectMany(n => n.Entry.Ids));
         Reload();
     }
 

@@ -73,13 +73,20 @@ public sealed class SentinelWatcher : IDisposable
 
     private void Notify(SentinelCheck result)
     {
-        var notable = result.NewChanges.Where(c => c.IsNotable).ToList();
+        // Windows' own housekeeping (and tasks only renewed with a new ID) never pops up.
+        var notable = SentinelExplainer.Group(result.NewChanges)
+            .Where(e => !e.Renewed && e.Change.IsNotable)
+            .Select(e => (e.Change, X: SentinelExplainer.Explain(e)))
+            .Where(x => x.X.Verdict != Verdict.Routine)
+            .OrderByDescending(x => x.X.Verdict)
+            .ToList();
         if (notable.Count == 0) return;
-        string title = notable.Count == 1 ? $"Sentinel: {notable[0].Title.ToLowerInvariant()}" : $"Sentinel: {notable.Count} changes";
-        string text = string.Join("\n", notable.Take(3).Select(c => $"{c.Title}: {c.Name}")) +
+        string title = notable.Count == 1 ? $"Sentinel: {notable[0].Change.Title.ToLowerInvariant()}" : $"Sentinel: {notable.Count} changes";
+        string text = string.Join("\n", notable.Take(3).Select(x => $"{x.Change.Title}: {x.X.Name}"
+                          + (x.X.Verdict >= Verdict.WorthALook ? $" ({SentinelExplainer.VerdictLabel(x.X.Verdict).ToLowerInvariant()})" : ""))) +
                       (notable.Count > 3 ? $"\n…and {notable.Count - 3} more" : "") + "\nClick to review.";
         Application.Current?.Dispatcher.BeginInvoke(() =>
-            _tray.Notify(title, text, warning: notable.Any(c => c.Kind is WatchKind.DefenderExclusion or WatchKind.Hosts),
+            _tray.Notify(title, text, warning: notable.Any(x => x.X.Verdict == Verdict.Check),
                 () => ShowRequested?.Invoke(this, EventArgs.Empty)));
     }
 
