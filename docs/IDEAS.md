@@ -22,6 +22,10 @@ One notification a week (e.g. Sunday evening): crashes, hottest temperature, ele
 
 The release exe is 196 MB. Try compressing the single file (EnableCompressionInSingleFile) and trimming unused parts; measure size and first-start time before deciding. Expected roughly 80-90 MB.
 
-## 5. Less memory
+## 5. "My ip" also shows the public address
+
+Typing "my ip" in the command bar only shows the home-network (local) address, like 192.168.1.20. Also show the public address the internet sees, fetched only when asked (e.g. from a simple "what is my IP" service), with Enter copying either one.
+
+## 6. Less memory
 
 About 200 MB even in the tray. Release pages and their data when they haven't been opened for a while, and measure which parts (sensors, AI, page caches) hold the most.
