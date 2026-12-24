@@ -80,6 +80,11 @@
                         <ui:SymbolIcon Symbol="Wrench24" />
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
+                <ui:NavigationViewItem Content="Bloatware" TargetPageType="{x:Type pages:BloatwarePage}">
+                    <ui:NavigationViewItem.Icon>
+                        <ui:SymbolIcon Symbol="AppsListDetail24" />
+                    </ui:NavigationViewItem.Icon>
+                </ui:NavigationViewItem>
                 <ui:NavigationViewItem Content="Disk usage" TargetPageType="{x:Type pages:DiskUsagePage}">
                     <ui:NavigationViewItem.Icon>
                         <ui:SymbolIcon Symbol="DataPie24" />

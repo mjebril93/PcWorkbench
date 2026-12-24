@@ -1,0 +1,132 @@
+<Page x:Class="PcWorkbench.App.Views.Pages.BloatwarePage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      x:Name="Root"
+      ScrollViewer.CanContentScroll="False"
+      Title="Bloatware">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <!-- Pinned: title and actions stay visible while the content below scrolls. -->
+        <StackPanel Margin="0,8,0,8">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Margin="0,0,16,0">
+                    <TextBlock Style="{StaticResource PageTitle}" Text="Bloatware" />
+                    <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding Summary}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="0,8,0,0">
+                    <ui:Button Content="Refresh" Command="{Binding RefreshCommand}" Margin="0,0,8,0">
+                        <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowSync24" /></ui:Button.Icon>
+                    </ui:Button>
+                    <ui:Button Content="{Binding RemoveText}" Appearance="Primary" Command="{Binding RemoveSelectedCommand}">
+                        <ui:Button.Icon><ui:SymbolIcon Symbol="Delete24" /></ui:Button.Icon>
+                    </ui:Button>
+                </StackPanel>
+            </Grid>
+            <CheckBox Content="{Binding NewUsersText}" IsChecked="{Binding AlsoNewUsers}" IsEnabled="{Binding IsAdmin, Mode=OneTime}" Margin="-11,8,0,0"
+                      ToolTip="Windows won't add the selected apps to accounts created later. It also makes them less likely to return after a big update." />
+            <StackPanel Margin="0,8,0,0" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisible}}">
+                <ProgressBar Height="4" IsIndeterminate="True" />
+                <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Margin="0,4,0,0" Text="{Binding BusyText}" />
+            </StackPanel>
+            <ui:InfoBar Margin="0,12,0,0" IsClosable="True" IsOpen="{Binding ShowMessage, Mode=TwoWay}"
+                        Severity="{Binding MessageSeverity}" Title="{Binding MessageTitle}" Message="{Binding MessageText}" />
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,14,16">
+                <ItemsControl ItemsSource="{Binding Groups}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="0,12,0,0">
+                                <TextBlock Style="{StaticResource TextPrimary}" FontSize="18" FontWeight="SemiBold" Text="{Binding Name}" />
+                                <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" TextWrapping="Wrap" Text="{Binding Note}" Margin="0,0,0,8" />
+                                <ItemsControl ItemsSource="{Binding Items}" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Padding="16,8" Margin="0,0,0,4" CornerRadius="6" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="40" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <CheckBox IsChecked="{Binding IsSelected}" VerticalAlignment="Center" Margin="-11,0,0,0" MinWidth="0" AutomationProperties.Name="{Binding Name}"
+                                                              Visibility="{Binding IsStoreApp, Converter={StaticResource BoolToVisible}}" />
+                                                    <Grid Grid.Column="1" Width="28" Height="28" Margin="4,0,14,0" VerticalAlignment="Center">
+                                                        <ui:SymbolIcon Symbol="Apps24" FontSize="20" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Visibility="{Binding Icon, Converter={StaticResource NullToCollapsed}, ConverterParameter=invert}" />
+                                                        <Image Source="{Binding Icon}" RenderOptions.BitmapScalingMode="HighQuality" />
+                                                    </Grid>
+                                                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,16,0">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Style="{StaticResource TextPrimary}" FontSize="14" Text="{Binding Name}" />
+                                                            <Border CornerRadius="4" Padding="6,1" Margin="8,0,0,0" Background="#26F5A04C" VerticalAlignment="Center"
+                                                                    Visibility="{Binding CameBack, Converter={StaticResource BoolToVisible}}">
+                                                                <TextBlock Text="Came back" FontSize="11" Foreground="#FFF5A04C" />
+                                                            </Border>
+                                                        </StackPanel>
+                                                        <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" TextWrapping="Wrap" Text="{Binding Description}" />
+                                                        <TextBlock FontSize="12" Foreground="#FFF5A04C" TextWrapping="Wrap" Text="{Binding Blocked}"
+                                                                   Visibility="{Binding Blocked, Converter={StaticResource NullToCollapsed}}" />
+                                                    </StackPanel>
+                                                    <ui:Button Grid.Column="3" Content="Keep it" VerticalAlignment="Center" ToolTip="Stop marking this app as one you removed"
+                                                               Visibility="{Binding CameBack, Converter={StaticResource BoolToVisible}}"
+                                                               Command="{Binding DataContext.KeepCommand, ElementName=Root}" CommandParameter="{Binding}" />
+                                                    <Grid Grid.Column="3" VerticalAlignment="Center" IsEnabled="{Binding CanUninstall}"
+                                                          Visibility="{Binding IsProgram, Converter={StaticResource BoolToVisible}}">
+                                                        <ui:Button Content="Uninstall…" Command="{Binding DataContext.UninstallCommand, ElementName=Root}" CommandParameter="{Binding}" />
+                                                    </Grid>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <StackPanel Margin="0,12,0,0" Visibility="{Binding HasRemoved, Converter={StaticResource BoolToVisible}}">
+                    <TextBlock Style="{StaticResource TextPrimary}" FontSize="18" FontWeight="SemiBold" Text="Removed" />
+                    <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,8"
+                               Text="Apps you removed here. If Windows puts one back, PcWorkbench tells you." />
+                    <ItemsControl ItemsSource="{Binding Removed}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Padding="16,8" Margin="0,0,0,4" CornerRadius="6" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                                    <Grid>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,120,0">
+                                            <TextBlock Style="{StaticResource TextPrimary}" FontSize="14" Text="{Binding Name}" />
+                                            <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" TextWrapping="Wrap" Text="{Binding When}" />
+                                        </StackPanel>
+                                        <ui:Button Content="Get it back" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                   Command="{Binding DataContext.GetBackCommand, ElementName=Root}" CommandParameter="{Binding}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <Border Padding="16,10" Margin="0,16,0,0" CornerRadius="6" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                    <Grid>
+                        <StackPanel Margin="0,0,190,0" VerticalAlignment="Center">
+                            <TextBlock Style="{StaticResource TextPrimary}" FontSize="14" Text="Ads and automatic installs" />
+                            <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" TextWrapping="Wrap"
+                                       Text="Stop Windows from installing suggested apps, and hide ads in Start and Settings." />
+                        </StackPanel>
+                        <ui:Button Content="Open Privacy &amp; tweaks" HorizontalAlignment="Right" VerticalAlignment="Center" Command="{Binding OpenTweaksCommand}" />
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>

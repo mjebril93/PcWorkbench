@@ -67,6 +67,7 @@ The owner is often using the PC while you work. When checking the app visually:
   - `PCWORKBENCH_INSTANCE_SUFFIX=.claude-test` (doesn't hand off to, or get commands from, the owner's copy)
 - Phone remote: `PCWORKBENCH_REMOTE_LOCALHOST=1` makes the test copy listen on localhost only (no admin, no firewall rule), so the phone page can be opened at `http://localhost:8765/` in a browser on this PC. Never press its sound or power buttons (they act on the real PC).
 - To see a page full of crashes on a PC that has none, also set `PCWORKBENCH_CRASH_SAMPLES=<file.json>` (a list of crash records; the Crashes page, Dashboard and command bar show those instead).
+- Bloatware: `PCWORKBENCH_BLOAT_SAMPLES=<file.json>` (a list of StorePackage records) shows made-up Store apps; removing them then only changes the list in memory. **Uninstall…** on classic programs is still real, never press it. Never press **Remove selected** or **Get it back** without this variable.
 - Start-up time: `PCWORKBENCH_BOOT_SAMPLES=<file.json>` (a BootHistory: Boots and Slowdowns) shows sample starts instead of the PC's own; the real ones need administrator.
 - Updates: `PCWORKBENCH_UPDATE_FEED=<release.json>` makes the test copy read that file instead of GitHub's latest release (same shape as GitHub's answer). Only press **Update now** in a copy running from a scratch folder.
 - Open pages with `--page <Name>`, the command bar with `--command "<query>"`. Press buttons only through UI Automation patterns, never with mouse clicks.

@@ -45,6 +45,7 @@ public partial class CommandBarViewModel : ObservableObject
         new("Connections", typeof(ConnectionsPage), SymbolRegular.Globe24, ["who's my pc talking to", "connections", "firewall", "block app", "bandwidth", "data usage", "countries", "servers"]),
         new("Junk cleaner", typeof(CleanerPage), SymbolRegular.Broom24, ["clean", "junk", "temp files", "cache"]),
         new("Registry cleaner", typeof(RegistryCleanerPage), SymbolRegular.Wrench24, ["registry"]),
+        new("Bloatware", typeof(BloatwarePage), SymbolRegular.AppsListDetail24, ["debloat", "remove bloatware", "preinstalled apps", "store apps", "remove copilot", "remove onedrive", "remove xbox", "remove widgets", "reinstall app"]),
         new("Disk usage", typeof(DiskUsagePage), SymbolRegular.DataPie24, ["space", "disk space", "storage", "big files", "folder sizes"]),
         new("Startup apps", typeof(StartupPage), SymbolRegular.Rocket24, ["startup", "boot", "sign-in apps"]),
         new("Timeline", typeof(TimelinePage), SymbolRegular.History24, ["history", "what happened", "why was it slow", "busy moments"]),

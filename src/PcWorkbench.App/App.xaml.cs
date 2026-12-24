@@ -179,6 +179,19 @@ public partial class App : Application
                 services.AddSingleton<StartupPage>();
                 services.AddSingleton<AppsViewModel>();
                 services.AddSingleton<AppsPage>();
+                services.AddSingleton(sp =>
+                {
+                    // Test copies: made-up apps that can be "removed" safely, and their own memory of what was removed.
+                    string? samples = Environment.GetEnvironmentVariable("PCWORKBENCH_BLOAT_SAMPLES");
+                    PcWorkbench.Core.Bloatware.IStoreApps store = samples is { Length: > 0 }
+                        ? new PcWorkbench.Core.Bloatware.SampleStoreApps(samples) : new PcWorkbench.Core.Bloatware.WindowsStoreApps();
+                    var removed = new PcWorkbench.Core.Bloatware.RemovedAppsStore(
+                        Environment.GetEnvironmentVariable("PCWORKBENCH_SETTINGS_DIR") is { Length: > 0 } bdir ? System.IO.Path.Combine(bdir, "bloatware-removed.json") : null);
+                    return new PcWorkbench.Core.Bloatware.BloatwareService(store, sp.GetRequiredService<IInstalledAppsService>().GetApps, removed);
+                });
+                services.AddSingleton<BloatwareWatcher>();
+                services.AddSingleton<BloatwareViewModel>();
+                services.AddSingleton<BloatwarePage>();
                 services.AddSingleton<DiskUsageViewModel>();
                 services.AddSingleton<DiskUsagePage>();
                 services.AddSingleton<DriveHealthViewModel>();
@@ -262,6 +275,14 @@ public partial class App : Application
             await _host.Services.GetRequiredService<DashboardViewModel>().LoadWeekAsync(week);
         };
         weekly.Start();
+        var bloatware = _host.Services.GetRequiredService<BloatwareWatcher>();
+        bloatware.ShowRequested += (_, _) =>
+        {
+            ShowMainWindow(typeof(BloatwarePage));
+            var refresh = _host.Services.GetRequiredService<BloatwareViewModel>().RefreshCommand;
+            if (refresh.CanExecute(null)) refresh.Execute(null);
+        };
+        bloatware.Start();
         _host.Services.GetRequiredService<MouseService>().Start();
 
         var window = _host.Services.GetRequiredService<MainWindow>();

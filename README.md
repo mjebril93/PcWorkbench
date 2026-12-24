@@ -22,6 +22,7 @@ Built with C# / WPF on .NET 10.
 **Clean up**
 - **Junk cleaner:** temp files, browser caches (never logins, cookies or history), Windows Update leftovers, crash dumps, Recycle Bin. Shows a preview first, deletes only inside known junk folders, never follows links, and can make a restore point before cleaning
 - **Registry cleaner:** conservative checks only, with a `.reg` backup and one-click undo for every fix
+- **Bloatware:** lists the apps that came with Windows or the PC, says what each one is for, and removes the ones you tick. Parts that Windows, games or hardware need are never offered; removed apps can be brought back, and you're told if Windows reinstalls one
 - **Disk usage:** largest folders and files on any drive
 
 **Control**

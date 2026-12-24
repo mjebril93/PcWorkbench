@@ -97,7 +97,7 @@ public partial class AppsViewModel : ObservableObject
             Items.Clear();
             foreach (var a in apps) Items.Add(new AppItem(a));
             long total = apps.Sum(a => a.SizeBytes ?? 0);
-            Summary = $"{apps.Count} apps installed · {ByteSize.Format(total)} reported by their installers. Store apps aren't listed yet.";
+            Summary = $"{apps.Count} apps installed · {ByteSize.Format(total)} reported by their installers. Store apps and apps that came with Windows are on the Bloatware page.";
         }
         finally
         {
