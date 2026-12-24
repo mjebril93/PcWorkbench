@@ -6,7 +6,8 @@ Already built from this list: the dust and thermal-paste detector (Cooling healt
 
 ## Priority
 
-Nothing planned right now: add new ideas here.
+1. **Drive tools** (on Drive health, per drive): speed test; recent drive problems from the Windows event log; check for errors and fix them (C: at the next restart); optimize (TRIM for SSDs, defrag for hard drives, never USB sticks). Later: health history with alerts, a link to the maker's own tool, and a check that TRIM and weekly optimizing are on.
+2. **USB drives** (on Drive health): full write-and-read-back test for fake capacity and bad spots, check and fix errors, format, reset a stick to one clean drive, and a button that opens Microsoft's Media Creation Tool. Format and reset only ever for USB drives, with the drive's name typed to confirm; tested on a virtual disk.
 
 ## Looked at, not doing
 
