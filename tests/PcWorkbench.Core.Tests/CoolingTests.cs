@@ -34,13 +34,13 @@ public sealed class CoolingTests : IDisposable
     {
         var day = new DateTime(2026, 3, 1);
         var minutes = Day(day, 40, 75);
-        minutes.Add(Min(day.AddHours(5), 20, 99)); // medium load: not idle, not busy
+        minutes.Add(Min(day.AddHours(5), 10, 99)); // light load: not idle, not busy
         var s = CoolingAnalysis.Summarize(day, minutes);
         Assert.Equal(40, s.Cpu.IdleTemp);
         Assert.Equal(75, s.Cpu.BusyTemp);
         Assert.Equal(60, s.Cpu.IdleMinutes);
         Assert.Equal(30, s.Cpu.BusyMinutes);
-        Assert.Equal(35f, CoolingAnalysis.Rise(s.Cpu));
+        Assert.Equal(35f, CoolingAnalysis.Rises(s.Cpu)[80]);
     }
 
     [Fact]
@@ -48,7 +48,7 @@ public sealed class CoolingTests : IDisposable
     {
         var day = new DateTime(2026, 3, 1);
         var minutes = Enumerable.Range(0, 60).Select(i => Min(day.AddMinutes(i), 3, 40)).ToList();
-        Assert.Null(CoolingAnalysis.Rise(CoolingAnalysis.Summarize(day, minutes).Cpu));
+        Assert.Empty(CoolingAnalysis.Rises(CoolingAnalysis.Summarize(day, minutes).Cpu));
     }
 
     [Fact]
@@ -107,7 +107,67 @@ public sealed class CoolingTests : IDisposable
         timeline.DeleteAll();                                  // the Timeline forgets...
         var kept = store.Read();                               // ...the summaries stay
         Assert.Equal(2, kept.Count);
-        Assert.Equal(30f, CoolingAnalysis.Rise(kept[0].Cpu));
+        Assert.Equal(30f, CoolingAnalysis.Rises(kept[0].Cpu)[80]);
+    }
+
+    /// <summary>60 idle minutes at 45 °C, then minutes at each given load and temperature.</summary>
+    private static ThermalDay Mixed(int i, params (float Load, float Temp, int Minutes)[] work)
+    {
+        var day = new DateTime(2026, 1, 1).AddDays(i);
+        var list = Enumerable.Range(0, 60).Select(m => Min(day.AddMinutes(m), 2, 45)).ToList();
+        foreach (var (load, temp, minutes) in work)
+            for (int m = 0; m < minutes; m++) list.Add(Min(day.AddMinutes(list.Count), load, temp));
+        return CoolingAnalysis.Summarize(day, list);
+    }
+
+    [Fact]
+    public void Everyday_light_work_counts() =>
+        Assert.Contains("5 of", CoolingAnalysis.Judge("CPU", Enumerable.Range(0, 5).Select(i => Mixed(i, (18, 53, 6))).ToList(), d => d.Cpu, 90).Title);
+
+    [Fact]
+    public void Heavier_work_than_before_is_not_mistaken_for_dust()
+    {
+        // Same light work every day; from day 14 a demanding game heats the CPU far more.
+        var days = Enumerable.Range(0, 30).Select(i => i < 14 ? Mixed(i, (20, 53, 30)) : Mixed(i, (20, 53, 10), (90, 80, 60))).ToList();
+        var v = CoolingAnalysis.Judge("CPU", days, d => d.Cpu, 90);
+        Assert.Equal(CoolingStatus.Normal, v.Status);
+        Assert.Equal(8f, v.RecentRise);
+        Assert.Equal(80f, v.RecentBusyTemp);
+    }
+
+    [Fact]
+    public void Dust_shows_even_when_recent_work_is_lighter()
+    {
+        var days = Enumerable.Range(0, 30).Select(i => i < 14 ? Mixed(i, (20, 53, 10), (90, 80, 60)) : Mixed(i, (20, 62, 30))).ToList();
+        Assert.Equal(CoolingStatus.CheckCooling, CoolingAnalysis.Judge("CPU", days, d => d.Cpu, 90).Status);
+    }
+
+    [Fact]
+    public void Nothing_similar_gives_no_verdict()
+    {
+        var days = Enumerable.Range(0, 30).Select(i => i < 14 ? Mixed(i, (20, 53, 30)) : Mixed(i, (90, 80, 30))).ToList();
+        var v = CoolingAnalysis.Judge("CPU", days, d => d.Cpu, 90);
+        Assert.Equal(CoolingStatus.Learning, v.Status);
+        Assert.Null(v.RecentRise);
+    }
+
+    [Fact]
+    public void Days_saved_the_old_way_are_redone_while_the_Timeline_has_them()
+    {
+        var timeline = new TimelineStore(Path.Combine(_dir, "timeline"));
+        var today = new DateTime(2026, 5, 10);
+        foreach (var m in Day(today.AddDays(-1), 40, 70)) timeline.Append(m);
+        string file = Path.Combine(_dir, "thermal.jsonl");
+        const string old = """{"Day":"DAY","Cpu":{"IdleTemp":44,"IdleMinutes":60,"BusyTemp":70,"BusyMinutes":30,"BusyLoad":80},"Gpu":{"IdleTemp":35,"IdleMinutes":60,"BusyTemp":65,"BusyMinutes":30,"BusyLoad":95}}""";
+        File.WriteAllLines(file, [old.Replace("DAY", "2026-04-01T00:00:00"), old.Replace("DAY", "2026-05-09T00:00:00")]);
+
+        var store = new ThermalHistoryStore(file);
+        Assert.Equal(1, store.UpdateFrom(timeline, today));
+        Assert.Equal(0, store.UpdateFrom(timeline, today));
+        var days = store.Read();
+        Assert.Equal(2, days.Count);                              // the older day stays in the file...
+        Assert.Empty(CoolingAnalysis.Rises(days[0].Cpu));         // ...but can't be compared fairly
+        Assert.Equal(30f, CoolingAnalysis.Rises(days[1].Cpu)[80]);
     }
 
     [Fact]

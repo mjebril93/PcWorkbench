@@ -98,7 +98,7 @@
                 <TextBlock Text="Cooling health" FontSize="20" FontWeight="SemiBold" Margin="0,20,0,2"
                            Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                 <TextBlock Style="{StaticResource Secondary}" TextWrapping="Wrap" Margin="0,0,0,8"
-                           Text="Compares how much your parts heat up under load (above idle) with when PcWorkbench started learning. A growing gap means dust, dried thermal paste or a tired fan; a warm room doesn't count." />
+                           Text="Compares how much your parts heat up above idle, doing similar work, with when PcWorkbench started learning. A growing gap means dust, dried thermal paste or a tired fan; a warm room or a heavier game doesn't count." />
                 <ItemsControl ItemsSource="{Binding Cards}" Margin="-6,0">
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
@@ -128,7 +128,7 @@
                                 <ColumnDefinition Width="160" />
                                 <ColumnDefinition Width="160" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Style="{StaticResource Primary}" FontWeight="SemiBold" Text="Rise under load, by month" />
+                            <TextBlock Style="{StaticResource Primary}" FontWeight="SemiBold" Text="Rise under load, by month" ToolTip="At the load this part is under most often, so months can be compared" />
                             <TextBlock Grid.Column="1" Style="{StaticResource Secondary}" Text="Processor" />
                             <TextBlock Grid.Column="2" Style="{StaticResource Secondary}" Text="Graphics card" />
                         </Grid>

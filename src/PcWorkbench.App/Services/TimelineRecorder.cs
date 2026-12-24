@@ -20,6 +20,7 @@ public sealed class TimelineRecorder : IDisposable
     private readonly IHardwareMonitorService _monitor;
     private readonly IProcessService _processes;
     private readonly ISettingsStore _settings;
+    private readonly ThermalHistoryStore _cooling;
     private readonly CpuUsageTracker _cpu = new();
     private readonly SemaphoreSlim _gate = new(1, 1);
     private Timer? _timer;
@@ -27,12 +28,13 @@ public sealed class TimelineRecorder : IDisposable
     private bool _primed;
     private DateTime _lastPrune;
 
-    public TimelineRecorder(TimelineStore store, IHardwareMonitorService monitor, IProcessService processes, ISettingsStore settings)
+    public TimelineRecorder(TimelineStore store, IHardwareMonitorService monitor, IProcessService processes, ISettingsStore settings, ThermalHistoryStore cooling)
     {
         _store = store;
         _monitor = monitor;
         _processes = processes;
         _settings = settings;
+        _cooling = cooling;
     }
 
     public event EventHandler<TimelineSample>? Recorded;
@@ -77,6 +79,8 @@ public sealed class TimelineRecorder : IDisposable
             _store.Append(sample);
             if (DateTime.Now - _lastPrune > TimeSpan.FromHours(6))
             {
+                // Cooling health needs each day summed up before it's deleted (matters after a week or more switched off).
+                await Task.Run(() => _cooling.UpdateFrom(_store, DateTime.Today));
                 _store.Prune(DateTime.Today);
                 _lastPrune = DateTime.Now;
             }
