@@ -20,6 +20,9 @@ public sealed class AppSettings
     // Cleaning
     public bool RestorePointBeforeCleaning { get; set; } = true;
 
+    /// <summary>Junk cleaner: only remove temporary and crash files at least this many days old (1, 7, 30 or 90).</summary>
+    public int JunkMinAgeDays { get; set; } = 1;
+
     /// <summary>Global shortcut for the command bar, e.g. "Alt+Shift+Space"; "Off" disables it. (Ctrl+Alt+Space clashes with Claude's quick entry.)</summary>
     public string CommandBarHotkey { get; set; } = "Alt+Shift+Space";
 

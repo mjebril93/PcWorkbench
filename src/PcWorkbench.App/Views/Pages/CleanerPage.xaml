@@ -51,6 +51,13 @@
         </Grid>
 
         <StackPanel Grid.Row="1">
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                <TextBlock Style="{StaticResource Primary}" Text="Only remove files older than" VerticalAlignment="Center" />
+                <ComboBox Width="120" Margin="12,0,12,0" ItemsSource="{Binding Ages}" SelectedItem="{Binding Age}" DisplayMemberPath="Text"
+                          IsEnabled="{Binding CanChangeAge}" AutomationProperties.Name="Only remove files older than" />
+                <TextBlock Style="{StaticResource Secondary}" VerticalAlignment="Center" MaxWidth="560"
+                           Text="For temporary files, update downloads and crash files. Caches and the Recycle Bin are always emptied completely." />
+            </StackPanel>
             <ProgressBar Height="4" IsIndeterminate="True" Margin="0,0,0,12"
                             Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
             <ui:InfoBar Margin="0,0,0,12" IsClosable="True"

@@ -53,6 +53,36 @@ public sealed class JunkScannerTests : IDisposable
         Assert.DoesNotContain(scan.Files, f => f.Path.EndsWith("fresh.tmp"));
     }
 
+    [Theory]
+    [InlineData(1, 4)]
+    [InlineData(7, 3)]
+    [InlineData(30, 2)]
+    [InlineData(90, 1)]
+    public async Task Chosen_age_decides_what_is_found_and_deleted(int days, int expected)
+    {
+        foreach (int age in (int[])[0, 3, 10, 45, 120]) MakeFile(Path.Combine(_root, $"{age}.tmp"), 10, TimeSpan.FromDays(age));
+        var scanner = new JunkScanner(() => Now);
+        var category = (Category(TimeSpan.FromDays(1)) with { UsesAge = true }).OlderThan(TimeSpan.FromDays(days));
+
+        var scan = await scanner.ScanAsync(category);
+        var result = await scanner.CleanAsync(scan);
+
+        Assert.Equal(expected, scan.ItemCount);
+        Assert.Equal(expected, result.DeletedFiles);
+        Assert.Equal(5 - expected, Directory.GetFiles(_root).Length);
+    }
+
+    [Fact]
+    public void Age_never_lowers_a_minimum_and_skips_caches()
+    {
+        var update = Category(TimeSpan.FromDays(2)) with { UsesAge = true };
+        Assert.Equal(TimeSpan.FromDays(2), update.OlderThan(TimeSpan.FromDays(1)).Targets[0].MinAge);
+        Assert.Equal(TimeSpan.FromDays(7), update.OlderThan(TimeSpan.FromDays(7)).Targets[0].MinAge);
+        Assert.Equal(TimeSpan.Zero, Category(TimeSpan.Zero).OlderThan(TimeSpan.FromDays(90)).Targets[0].MinAge);
+        Assert.All(JunkCatalog.Build().Where(c => c.UsesAge), c => Assert.True(c.Group is JunkGroup.Windows or JunkGroup.System));
+        Assert.DoesNotContain(JunkCatalog.Build(), c => c.UsesAge && (c.Kind == JunkKind.RecycleBin || c.Id.Contains("cache") || c.Id.StartsWith("browser-")));
+    }
+
     [Fact]
     public async Task Clean_deletes_scanned_files_removes_empty_folders_and_keeps_root()
     {

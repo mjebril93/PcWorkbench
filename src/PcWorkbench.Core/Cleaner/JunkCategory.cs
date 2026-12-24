@@ -30,4 +30,12 @@ public sealed record JunkCategory(
     JunkKind Kind = JunkKind.Files,
     /// <summary>If one of these processes runs, many files will be locked: warn the user.</summary>
     IReadOnlyList<string>? BlockingProcesses = null,
-    string? BlockingAppName = null);
+    string? BlockingAppName = null,
+    /// <summary>Leftovers the chosen age applies to. Caches and the Recycle Bin are emptied completely instead.</summary>
+    bool UsesAge = false)
+{
+    /// <summary>Only files at least this old; a target's own minimum still counts. Unchanged when the age doesn't apply.</summary>
+    public JunkCategory OlderThan(TimeSpan age) => UsesAge
+        ? this with { Targets = Targets.Select(t => t with { MinAge = t.MinAge > age ? t.MinAge : age }).ToList() }
+        : this;
+}

@@ -12,22 +12,41 @@ namespace PcWorkbench.App.ViewModels;
 
 public sealed record JunkFileRow(string Path, string Size);
 
+public sealed record JunkAge(int Days)
+{
+    public string Text => Days == 1 ? "1 day" : $"{Days} days";
+}
+
 public partial class JunkCategoryItem : ObservableObject
 {
     public const int MaxFilesShown = 100;
 
     public JunkCategoryItem(JunkCategory category, bool canRun)
     {
+        _base = category;
         Category = category;
         CanRun = canRun;
         _isSelected = canRun && category.SelectedByDefault;
         _status = canRun ? "Not scanned" : "Needs administrator";
     }
 
-    public JunkCategory Category { get; }
+    private readonly JunkCategory _base;
+    public JunkCategory Category { get; private set; }
     public bool CanRun { get; }
     public string Name => Category.Name;
-    public string Description => Category.Description;
+    public string Description => _age is { } age ? $"{Category.Description} Only files older than {age.Text}." : Category.Description;
+    private JunkAge? _age;
+
+    /// <summary>Applies the chosen age. An earlier scan is dropped: it lists files for the old age. False when the age doesn't apply here.</summary>
+    public bool SetAge(JunkAge age)
+    {
+        if (!_base.UsesAge) return false;
+        _age = age;
+        Category = _base.OlderThan(TimeSpan.FromDays(age.Days));
+        OnPropertyChanged(nameof(Description));
+        if (CanRun) SetScan(null);
+        return true;
+    }
 
     public CategoryScan? Scan { get; private set; }
 
@@ -73,6 +92,7 @@ public partial class CleanerViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ScanCommand), nameof(CleanCommand))]
+    [NotifyPropertyChangedFor(nameof(CanChangeAge))]
     private bool _isBusy;
 
     [ObservableProperty] private string _summary = "Scan to see how much space you can free. Nothing is deleted until you confirm.";
@@ -95,12 +115,25 @@ public partial class CleanerViewModel : ObservableObject
         _restore = restore;
         _settings = settings;
         _restorePointFirst = settings.Current.RestorePointBeforeCleaning;
+        _age = Ages.FirstOrDefault(a => a.Days == settings.Current.JunkMinAgeDays) ?? Ages[0];
     }
 
     public bool CanCreateRestorePoint { get; } = Elevation.IsElevated;
     public string RestorePointTooltip => CanCreateRestorePoint
         ? "Creates a Windows restore point before deleting. It covers Windows settings and programs, not the deleted junk files themselves."
         : "Restart as administrator to create restore points.";
+
+    public IReadOnlyList<JunkAge> Ages { get; } = [new(1), new(7), new(30), new(90)];
+    public bool CanChangeAge => !IsBusy;
+    [ObservableProperty] private JunkAge _age;
+
+    partial void OnAgeChanged(JunkAge value)
+    {
+        _settings.Update(s => s.JunkMinAgeDays = value.Days);
+        var changed = AllItems.Where(i => i.SetAge(value) && i.CanRun).ToList();
+        UpdateSelectionSummary();
+        if (HasScanned) _ = ScanItemsAsync(changed);
+    }
 
     [ObservableProperty] private bool _restorePointFirst;
     partial void OnRestorePointFirstChanged(bool value) => _settings.Update(s => s.RestorePointBeforeCleaning = value);
@@ -115,7 +148,11 @@ public partial class CleanerViewModel : ObservableObject
         foreach (var group in _scanner.GetCategories().GroupBy(c => c.Group).OrderBy(g => g.Key))
         {
             var items = group.Select(c => new JunkCategoryItem(c, elevated || !c.RequiresAdmin)).ToList();
-            foreach (var i in items) i.SelectionChanged += (_, _) => UpdateSelectionSummary();
+            foreach (var i in items)
+            {
+                i.SetAge(Age);
+                i.SelectionChanged += (_, _) => UpdateSelectionSummary();
+            }
             Groups.Add(new JunkGroupView(GroupTitle(group.Key), items));
         }
         UpdateSelectionSummary();
@@ -124,14 +161,16 @@ public partial class CleanerViewModel : ObservableObject
     private bool CanAct() => !IsBusy;
 
     [RelayCommand(CanExecute = nameof(CanAct))]
-    private async Task ScanAsync()
+    private Task ScanAsync() => ScanItemsAsync(AllItems.Where(i => i.CanRun).ToList());
+
+    private async Task ScanItemsAsync(IReadOnlyList<JunkCategoryItem> items)
     {
         IsBusy = true;
         ShowResult = false;
         try
         {
             var runnable = AllItems.Where(i => i.CanRun).ToList();
-            foreach (var item in runnable)
+            foreach (var item in items)
             {
                 Summary = $"Scanning {item.Name}…";
                 await ScanItemAsync(item);

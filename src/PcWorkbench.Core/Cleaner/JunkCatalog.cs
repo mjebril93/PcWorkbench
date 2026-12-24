@@ -15,17 +15,17 @@ public static class JunkCatalog
         var list = new List<JunkCategory>
         {
             new("user-temp", "Your temporary files",
-                "Leftovers in your Temp folder older than a day.",
-                JunkGroup.Windows, [new(userTemp, MinAge: OneDay)]),
+                "Leftovers in your Temp folder.",
+                JunkGroup.Windows, [new(userTemp, MinAge: OneDay)], UsesAge: true),
 
             new("windows-temp", "Windows temporary files",
-                "Leftovers in C:\\Windows\\Temp older than a day.",
-                JunkGroup.Windows, [new(Path.Combine(windows, "Temp"), MinAge: OneDay)], RequiresAdmin: true),
+                "Leftovers in C:\\Windows\\Temp.",
+                JunkGroup.Windows, [new(Path.Combine(windows, "Temp"), MinAge: OneDay)], RequiresAdmin: true, UsesAge: true),
 
             new("windows-update", "Windows Update downloads",
                 "Update packages already installed. Windows downloads them again if it ever needs them.",
                 JunkGroup.Windows, [new(Path.Combine(windows, "SoftwareDistribution", "Download"), MinAge: TimeSpan.FromDays(2))],
-                RequiresAdmin: true),
+                RequiresAdmin: true, UsesAge: true),
 
             new("delivery-optimization", "Delivery Optimization cache",
                 "Update pieces Windows keeps to share with other PCs.",
@@ -48,7 +48,7 @@ public static class JunkCatalog
                     new(Path.Combine(local, @"Microsoft\Windows\WER\ReportQueue")),
                     new(Path.Combine(programData, @"Microsoft\Windows\WER\ReportArchive")),
                     new(Path.Combine(programData, @"Microsoft\Windows\WER\ReportQueue")),
-                ]),
+                ], UsesAge: true),
 
             new("system-dumps", "System crash dumps",
                 "Blue-screen memory dumps (Minidump folder and MEMORY.DMP). Keep them if you are troubleshooting crashes.",
@@ -57,7 +57,7 @@ public static class JunkCatalog
                     new(Path.Combine(windows, "Minidump")),
                     new(windows, "MEMORY.DMP", Recursive: false),
                 ],
-                RequiresAdmin: true, SelectedByDefault: false),
+                RequiresAdmin: true, SelectedByDefault: false, UsesAge: true),
 
             new("shader-cache", "GPU shader caches",
                 "DirectX and NVIDIA shader caches. Games rebuild them, which can cause brief stutter on first launch.",
