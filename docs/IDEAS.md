@@ -6,7 +6,10 @@ Already built from this list: the dust and thermal-paste detector (Cooling healt
 
 ## Priority
 
-Nothing planned right now: add new ideas here.
+1. **PC health check:** one button on the Dashboard that checks everything and lists what needs attention, most important first; each line opens its page. Only looks, never fixes by itself.
+2. **Game trends:** compare a game's sessions (FPS, temperatures) with its earlier ones and point out a likely cause, such as a driver update in between. Also: your own picture and name for a game card.
+3. **Low space warning:** a notification when a drive is nearly full, with what grew the most recently.
+4. **Backup and move settings:** settings, mouse profiles and the game list in one file, to load on another PC.
 
 ## Set aside for now
 
