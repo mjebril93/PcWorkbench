@@ -52,7 +52,7 @@ dotnet publish src\PcWorkbench.App -c Release -r win-x64 --self-contained -p:Pub
 - Version is in `src/PcWorkbench.App/PcWorkbench.App.csproj`.
 - Publishing fails if a PcWorkbench is running from `publish\`: ask the owner to exit it from the tray. Never close their copy yourself.
 - The owner's installed copy lives in `%LOCALAPPDATA%\Programs\PcWorkbench`. To update it: exit from the tray, run `publish\PcWorkbench.exe`, then Settings → **Update the installed copy** → **Switch now**.
-- Releases: GitHub CLI is installed and signed in. `gh release create vX.Y.Z publish/PcWorkbench.exe --title "PcWorkbench X.Y.Z" --notes-file <notes>`, only when asked.
+- Releases, only when asked: set the version, commit and push `main`, then push a tag `vX.Y.Z`. GitHub Actions (`.github/workflows/build.yml`) tests, builds and makes a draft release; check that exe, then `gh release edit vX.Y.Z --draft=false --latest --notes-file <notes>`. Don't use `gh release create` (the tag run would clash with it). GitHub CLI is installed and signed in. Signing is on hold (docs/CODE_SIGNING.md).
 
 ## Checking the UI without disturbing the owner
 
