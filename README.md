@@ -107,7 +107,7 @@ PcWorkbench changes real system settings, so it is built to be cautious: everyth
 
 ## Code signing policy
 
-PcWorkbench is applying for free code signing by SignPath Foundation; releases aren't signed yet. See the [code signing policy](docs/CODE_SIGNING.md) and the [privacy policy](docs/PRIVACY.md).
+Releases aren't signed yet. See the [code signing policy](docs/CODE_SIGNING.md) and the [privacy policy](docs/PRIVACY.md).
 
 ## License
 
