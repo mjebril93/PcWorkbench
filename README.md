@@ -62,13 +62,15 @@ Built with C# / WPF on .NET 10.
 
 ## Download and run
 
-Build the single-file exe (includes .NET, nothing else to install):
+Download `PcWorkbench.exe` from the [latest release](https://github.com/mjebril93/PcWorkbench/releases/latest) and run it. It's a single file with nothing else to install.
+
+**Windows may warn that it "isn't commonly downloaded" or has an unknown publisher.** That's because the app is new and not signed yet, not because something was found in it. Only continue if you downloaded it from this page. To check the file, compare its fingerprint with the `sha256` shown next to it on the release page:
 
 ```powershell
-dotnet publish src\PcWorkbench.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+Get-FileHash PcWorkbench.exe
 ```
 
-Then run `publish\PcWorkbench.exe`. To keep it, open **Settings → About & install → Install on this PC**: it adds Start menu and desktop shortcuts and an entry in Settings → Apps, and needs no admin.
+To keep it, open **Settings → About & install → Install on this PC**: it adds Start menu and desktop shortcuts and an entry in Settings → Apps, and needs no admin.
 
 PcWorkbench checks GitHub once a day for a newer release and tells you once per version. **Settings → Updates → Update now** downloads it, checks the fingerprint GitHub lists for it, and restarts into the new version; your settings and history stay. The check can be switched off there, and nothing about your PC is sent.
 
@@ -80,6 +82,12 @@ Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 dotnet build
 dotnet test
 dotnet run --project src\PcWorkbench.App
+```
+
+To build the single-file exe (includes .NET):
+
+```powershell
+dotnet publish src\PcWorkbench.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
 ```
 
 Useful launch options: `--page Startup` (open on a page), `--tray` (start hidden in the tray), `--command "kill chrome"` (run a command-bar query).
@@ -96,6 +104,10 @@ tests/                   xUnit tests for Core and Mouse
 ## Safety
 
 PcWorkbench changes real system settings, so it is built to be cautious: everything that deletes or ends something asks first, changes are reversible where Windows allows it (startup entries, services, tweaks, registry fixes, context-menu entries), and core Windows services and processes are protected. Still, use it at your own risk and keep backups of anything important.
+
+## Code signing policy
+
+PcWorkbench is applying for free code signing by SignPath Foundation; releases aren't signed yet. See the [code signing policy](docs/CODE_SIGNING.md) and the [privacy policy](docs/PRIVACY.md).
 
 ## License
 
