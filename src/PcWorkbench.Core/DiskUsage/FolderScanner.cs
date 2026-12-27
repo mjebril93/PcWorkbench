@@ -10,6 +10,8 @@ public sealed class FolderNode(string name, string path)
     public int Inaccessible { get; internal set; }
     public List<FolderNode> Children { get; } = [];
     public long OwnFilesSize { get; internal set; }
+    /// <summary>The part of <see cref="Size"/> in files that appeared here in the last 30 days.</summary>
+    public long AddedSize { get; internal set; }
 }
 
 public sealed record LargeFile(string Path, long Size, DateTime Modified);
@@ -39,16 +41,17 @@ public sealed class FolderScanner(int largestFilesToKeep = 100) : IFolderScanner
         Task.Run(() =>
         {
             var started = DateTime.UtcNow;
+            var since = started.AddDays(-RecentGrowth.Days);
             var dir = new DirectoryInfo(root);
             var node = new FolderNode(string.IsNullOrEmpty(dir.Name) ? root : dir.Name, dir.FullName);
             var largest = new TopFiles(largestFilesToKeep);
             long counter = 0;
 
-            var topDirs = ScanFilesOf(dir, node, largest, ref counter, filesScanned, ct);
+            var topDirs = ScanFilesOf(dir, node, largest, ref counter, filesScanned, since, ct);
             var children = new FolderNode[topDirs.Count];
             Parallel.For(0, topDirs.Count, new ParallelOptions { CancellationToken = ct, MaxDegreeOfParallelism = 4 }, i =>
             {
-                children[i] = ScanTree(topDirs[i], largest, ref counter, filesScanned, ct);
+                children[i] = ScanTree(topDirs[i], largest, ref counter, filesScanned, since, ct);
             });
             foreach (var c in children) Add(node, c);
             Sort(node);
@@ -57,18 +60,18 @@ public sealed class FolderScanner(int largestFilesToKeep = 100) : IFolderScanner
             return new FolderScanResult(node, largest.ToList(), DateTime.UtcNow - started);
         }, ct);
 
-    private static FolderNode ScanTree(DirectoryInfo dir, TopFiles largest, ref long counter, IProgress<long>? progress, CancellationToken ct)
+    private static FolderNode ScanTree(DirectoryInfo dir, TopFiles largest, ref long counter, IProgress<long>? progress, DateTime since, CancellationToken ct)
     {
         var node = new FolderNode(dir.Name, dir.FullName);
-        var subdirs = ScanFilesOf(dir, node, largest, ref counter, progress, ct);
+        var subdirs = ScanFilesOf(dir, node, largest, ref counter, progress, since, ct);
         foreach (var sub in subdirs)
-            Add(node, ScanTree(sub, largest, ref counter, progress, ct));
+            Add(node, ScanTree(sub, largest, ref counter, progress, since, ct));
         return node;
     }
 
     /// <summary>Adds this folder's own files to <paramref name="node"/> and returns its sub-folders.</summary>
     private static List<DirectoryInfo> ScanFilesOf(DirectoryInfo dir, FolderNode node, TopFiles largest, ref long counter,
-        IProgress<long>? progress, CancellationToken ct)
+        IProgress<long>? progress, DateTime since, CancellationToken ct)
     {
         var subdirs = new List<DirectoryInfo>();
         try
@@ -82,6 +85,7 @@ public sealed class FolderScanner(int largestFilesToKeep = 100) : IFolderScanner
                 node.OwnFilesSize += len;
                 node.Size += len;
                 node.FileCount++;
+                if (f.CreationTimeUtc >= since) node.AddedSize += len;
                 long n = Interlocked.Increment(ref counter);
                 if (n % 5000 == 0) progress?.Report(n);
                 largest.Offer(f.FullName, len, f.LastWriteTime);
@@ -99,6 +103,7 @@ public sealed class FolderScanner(int largestFilesToKeep = 100) : IFolderScanner
         parent.Children.Add(child);
         parent.Size += child.Size;
         parent.FileCount += child.FileCount;
+        parent.AddedSize += child.AddedSize;
         parent.Inaccessible += child.Inaccessible;
     }
 

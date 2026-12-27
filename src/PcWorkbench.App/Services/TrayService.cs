@@ -92,7 +92,14 @@ public sealed class TrayService : IDisposable
 
     public void Notify(string title, string text, bool warning, Action? onClick = null)
     {
-        if (Silent) return;
+        if (Silent)
+        {
+            // Test copies: write down what would have been shown.
+            if (Environment.GetEnvironmentVariable("PCWORKBENCH_SETTINGS_DIR") is { Length: > 0 } dir)
+                try { System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "notifications.log"), $"{title} | {text.ReplaceLineEndings(" / ")}{Environment.NewLine}"); }
+                catch (System.IO.IOException) { }
+            return;
+        }
         _balloonClick = onClick;
         _icon.ShowBalloonTip(8000, title, text, warning ? Forms.ToolTipIcon.Warning : Forms.ToolTipIcon.Info);
     }

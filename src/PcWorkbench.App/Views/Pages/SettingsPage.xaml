@@ -71,6 +71,18 @@
                 </StackPanel>
             </ui:Card>
 
+            <!-- Low space -->
+            <ui:Card Padding="20,16" Margin="0,0,0,10">
+                <Grid>
+                    <StackPanel Margin="0,0,80,0">
+                        <TextBlock Style="{StaticResource TextPrimary}" FontSize="16" FontWeight="SemiBold" Text="Low space warning" />
+                        <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" TextWrapping="Wrap"
+                                   Text="A Windows notification when a drive gets nearly full, with what was added to it lately." />
+                    </StackPanel>
+                    <ui:ToggleSwitch HorizontalAlignment="Right" VerticalAlignment="Center" IsChecked="{Binding LowSpaceAlert}" />
+                </Grid>
+            </ui:Card>
+
             <!-- Tray -->
             <ui:Card Padding="20,16" Margin="0,0,0,10">
                 <StackPanel>

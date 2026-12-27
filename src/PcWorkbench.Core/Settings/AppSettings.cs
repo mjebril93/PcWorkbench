@@ -12,6 +12,10 @@ public sealed class AppSettings
     /// <summary>While something stays hot, remind again after this many minutes.</summary>
     public int RepeatMinutes { get; set; } = 15;
 
+    /// <summary>A notification when a drive gets nearly full, and the level already told about per drive.</summary>
+    public bool LowSpaceAlert { get; set; } = true;
+    public Dictionary<string, string> LowSpaceTold { get; set; } = [];
+
     // Tray
     public bool MinimizeToTrayOnClose { get; set; } = true;
     public bool ShowTempInTrayIcon { get; set; } = true;

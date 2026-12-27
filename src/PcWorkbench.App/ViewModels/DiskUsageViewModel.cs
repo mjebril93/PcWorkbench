@@ -61,6 +61,8 @@ public sealed class FolderItem
 
 public sealed record LargeFileItem(string Path, string Name, string Folder, string Size, string Modified);
 
+public sealed record GrownItem(string Path, string Name, string Folder, string Added);
+
 public partial class DiskUsageViewModel : ObservableObject
 {
     private readonly IFolderScanner _scanner;
@@ -69,6 +71,8 @@ public partial class DiskUsageViewModel : ObservableObject
     public ObservableCollection<string> Locations { get; } = [];
     public ObservableCollection<FolderItem> Tree { get; } = [];
     public ObservableCollection<LargeFileItem> LargestFiles { get; } = [];
+    public ObservableCollection<GrownItem> Grown { get; } = [];
+    [ObservableProperty] private bool _hasGrown;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ScanCommand))]
@@ -121,6 +125,7 @@ public partial class DiskUsageViewModel : ObservableObject
         _cts = new CancellationTokenSource();
         Tree.Clear();
         LargestFiles.Clear();
+        Grown.Clear();
         HasResult = false;
         Status = $"Scanning {root}…";
         var progress = new Progress<long>(n => Status = $"Scanning {root}… {n:N0} files so far");
@@ -132,6 +137,9 @@ public partial class DiskUsageViewModel : ObservableObject
             foreach (var f in result.LargestFiles.Take(50))
                 LargestFiles.Add(new LargeFileItem(f.Path, Path.GetFileName(f.Path), Path.GetDirectoryName(f.Path) ?? "",
                     ByteSize.Format(f.Size), f.Modified.ToString("d")));
+            foreach (var g in RecentGrowth.Find(result.Root, max: 5))
+                Grown.Add(new GrownItem(g.Path, g.Name, Path.GetDirectoryName(g.Path) ?? "", "+" + ByteSize.Format(g.Added)));
+            HasGrown = Grown.Count > 0;
             HasResult = true;
             Status = $"{top.Size} in {result.Root.FileCount:N0} files · scanned in {result.Elapsed.TotalSeconds:0.0} s." +
                      (result.Root.Inaccessible > 0 ? $" {result.Root.Inaccessible:N0} folders couldn't be read (run as administrator to include them)." : "");

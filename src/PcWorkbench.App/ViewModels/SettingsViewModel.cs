@@ -35,6 +35,7 @@ public partial class SettingsViewModel : ObservableObject
     public bool IsElevated { get; } = Elevation.IsElevated;
 
     [ObservableProperty] private bool _alertsEnabled;
+    [ObservableProperty] private bool _lowSpaceAlert;
     [ObservableProperty] private string _commandBarHotkey = "Alt+Shift+Space";
     [ObservableProperty] private string? _commandBarNote;
     public string[] HotkeyChoices { get; } = Services.HotkeyService.Choices;
@@ -58,6 +59,7 @@ public partial class SettingsViewModel : ObservableObject
         _loading = true;
         var s = _store.Current;
         AlertsEnabled = s.AlertsEnabled;
+        LowSpaceAlert = s.LowSpaceAlert;
         CpuLimit = s.CpuLimitC;
         GpuLimit = s.GpuLimitC;
         DriveLimit = s.DriveLimitC;
@@ -98,6 +100,7 @@ public partial class SettingsViewModel : ObservableObject
     private static int Clamp(double v, int min, int max) => (int)Math.Clamp(Math.Round(double.IsNaN(v) ? min : v), min, max);
 
     partial void OnAlertsEnabledChanged(bool value) => Save(s => s.AlertsEnabled = value);
+    partial void OnLowSpaceAlertChanged(bool value) => Save(s => s.LowSpaceAlert = value);
     partial void OnCommandBarHotkeyChanged(string value) => Save(s => s.CommandBarHotkey = value);
 
     public void RefreshCommandBarNote()

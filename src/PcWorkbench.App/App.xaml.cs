@@ -120,6 +120,7 @@ public partial class App : Application
                 services.AddSingleton<CrashWatcher>();
                 services.AddSingleton<UpdateService>();
                 services.AddSingleton<BootService>();
+                services.AddSingleton<LowSpaceWatcher>();
                 services.AddSingleton<WeeklyService>();
                 services.AddSingleton<HealthCheckService>();
                 services.AddSingleton<HealthCheckViewModel>();
@@ -267,6 +268,13 @@ public partial class App : Application
         var updates = _host.Services.GetRequiredService<UpdateService>();
         updates.ShowRequested += (_, _) => ShowMainWindow(typeof(SettingsPage));
         updates.Start();
+        var space = _host.Services.GetRequiredService<LowSpaceWatcher>();
+        space.ShowRequested += (_, drive) =>
+        {
+            ShowMainWindow(typeof(DiskUsagePage));
+            _ = _host.Services.GetRequiredService<DiskUsageViewModel>().ScanPathAsync(drive);
+        };
+        space.Start();
         var boot = _host.Services.GetRequiredService<BootService>();
         boot.ShowRequested += (_, _) => ShowMainWindow(typeof(StartupPage));
         boot.Start();
@@ -452,6 +460,7 @@ public partial class App : Application
             _host.Services.GetService<CrashWatcher>()?.Dispose();
             _host.Services.GetService<UpdateService>()?.Dispose();
             _host.Services.GetService<BootService>()?.Dispose();
+            _host.Services.GetService<LowSpaceWatcher>()?.Dispose();
             _host.Services.GetService<WeeklyService>()?.Dispose();
             _host.Services.GetService<TrayMemory>()?.Dispose();
             _host.Services.GetService<ConnectionService>()?.Dispose();

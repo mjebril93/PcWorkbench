@@ -18,4 +18,15 @@ public static class LowSpace
         if (free < 5 * Gb || (share < 0.05 && free < 50 * Gb)) return SpaceLevel.Critical;
         return share < 0.10 && free < 100 * Gb ? SpaceLevel.Low : SpaceLevel.Ok;
     }
+
+    /// <summary>
+    /// What to remember, and whether to tell the user: once when a drive gets nearly full and once more when it's
+    /// almost full. It counts as solved when there's a fifth more room than the limit, so hovering around it stays quiet.
+    /// </summary>
+    public static (SpaceLevel Told, bool Notify) Next(SpaceLevel told, long free, long total)
+    {
+        var now = Level(free, total);
+        if (now > told) return (now, true);
+        return Level((long)(free / 1.2), total) == SpaceLevel.Ok ? (SpaceLevel.Ok, false) : (told, false);
+    }
 }

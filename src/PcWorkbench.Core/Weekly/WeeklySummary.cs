@@ -142,7 +142,7 @@ public static class WeeklySummary
                     (busyMin >= 30 ? $", very busy for {Hours(busyMin)} in total." : "."), "Timeline"));
             }
         }
-        foreach (var d in w.Drives.Where(d => d.Total > 0 && d.Free * 10 < d.Total))
+        foreach (var d in w.Drives.Where(d => Health.LowSpace.Level(d.Free, d.Total) != Health.SpaceLevel.Ok))
             lines.Add(new(WeekSection.Hardware, $"Drive {d.Name} is nearly full: {ByteSize.Format(d.Free)} free.", "DiskUsage", IsProblem: true));
     }
 
