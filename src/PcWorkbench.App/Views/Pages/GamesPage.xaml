@@ -13,7 +13,7 @@
         <!-- Pinned header -->
         <StackPanel Margin="0,0,14,8">
             <Grid>
-                <StackPanel Margin="0,0,300,0">
+                <StackPanel Margin="0,0,430,0">
                     <TextBlock Style="{StaticResource PageTitle}" Text="Game reports" />
                     <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding Summary}" />
                 </StackPanel>
@@ -22,6 +22,8 @@
                                      Visibility="{Binding IsScanning, Converter={StaticResource BoolToVisible}}" />
                     <ui:Button Content="Add a game…" Command="{Binding AddGameCommand}" Margin="0,0,8,0"
                                ToolTip="Pick a game's program that the scan doesn't find" />
+                    <ui:Button Content="Add a folder…" Command="{Binding AddFolderCommand}" Margin="0,0,8,0"
+                               ToolTip="Pick a folder of your own to look for games in" />
                     <ui:Button Content="Scan for games" Appearance="Primary" Command="{Binding ScanCommand}"
                                ToolTip="Look for installed games: Steam, Epic, GOG, EA, Ubisoft, Xbox, Games folders and games Windows has seen" />
                 </StackPanel>
@@ -115,6 +117,21 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+
+                    <StackPanel Margin="2,8,0,0" Visibility="{Binding HasFolders, Converter={StaticResource BoolToVisible}}">
+                        <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" Margin="0,0,0,6" Text="Your folders, checked at every scan" />
+                        <ItemsControl ItemsSource="{Binding Folders}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                        <ui:Button Content="Remove" Margin="0,0,10,0" ToolTip="Stop scanning this folder. Nothing in it is changed."
+                                                   Command="{Binding DataContext.RemoveFolderCommand, RelativeSource={RelativeSource AncestorType=Page}}" CommandParameter="{Binding}" />
+                                        <TextBlock Style="{StaticResource TextPrimary}" FontSize="13" VerticalAlignment="Center" Text="{Binding Location}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
 
                     <StackPanel Margin="2,8,0,0" Visibility="{Binding HasHidden, Converter={StaticResource BoolToVisible}}">
                         <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" Margin="0,0,0,6" Text="Hidden: not games" />

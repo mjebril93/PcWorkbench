@@ -77,7 +77,7 @@ public sealed class GameWatcher : IDisposable
 
     public void RefreshCatalog()
     {
-        _catalog = GameCatalog.Load();
+        _catalog = GameCatalog.Load(_settings.Current.GameFolders);
         _catalogAt = DateTime.Now;
     }
 

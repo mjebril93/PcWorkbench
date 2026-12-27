@@ -30,11 +30,13 @@ public sealed record GamePlaces
     public IReadOnlyList<(string Name, string Folder, string? Exe)> Gog { get; init; } = [];
     /// <summary>Folders whose subfolders are games, and what to call where they came from.</summary>
     public IReadOnlyList<(string Folder, string Source)> GameFolders { get; init; } = [];
+    /// <summary>Folders the user added.</summary>
+    public IReadOnlyList<string> CustomFolders { get; init; } = [];
     /// <summary>Single programs: ones Windows' Game Bar has seen, and ones the user added.</summary>
     public IReadOnlyList<string> SeenPrograms { get; init; } = [];
     public IReadOnlyList<string> AddedPrograms { get; init; } = [];
 
-    public static GamePlaces FromThisPc(IReadOnlyList<string> added)
+    public static GamePlaces FromThisPc(IReadOnlyList<string> added, IReadOnlyList<string>? customFolders = null)
     {
         var gog = new List<(string, string, string?)>();
         var folders = new List<(string, string)>();
@@ -51,7 +53,7 @@ public sealed record GamePlaces
         {
             SteamRoot = GameCatalog.SteamRoot(),
             EpicManifests = GameCatalog.EpicManifests,
-            Gog = gog, GameFolders = folders, SeenPrograms = seen, AddedPrograms = added,
+            Gog = gog, GameFolders = folders, SeenPrograms = seen, AddedPrograms = added, CustomFolders = customFolders ?? [],
         };
     }
 
@@ -92,6 +94,8 @@ public static class InstalledGames
         Add(Epic(places.EpicManifests));
         Add(places.Gog.Where(g => Directory.Exists(g.Folder)).Select(g => new InstalledGame(g.Name, "GOG", Full(g.Folder), g.Exe is { } e && File.Exists(e) ? e : MainProgram(g.Folder))));
         foreach (var (folder, source) in places.GameFolders) Add(InFolder(folder, source));
+        foreach (string folder in places.CustomFolders)
+            Add(InCustomFolder(folder).Where(g => !games.Any(x => x.Folder is not null && Overlap(x.Key, g.Key))).ToList());
         Add(places.AddedPrograms.Where(File.Exists).Select(p => Single(p, "Added by you")));
         Add(places.SeenPrograms.Where(p => File.Exists(p) && !Runtimes.Contains(Path.GetFileName(p)) && GameCatalog.MayAutoDetect(p)
             && !p.Contains(@"\oculus-client\", StringComparison.OrdinalIgnoreCase)).Select(p => Single(p, "Seen by Windows")));
@@ -213,6 +217,47 @@ public static class InstalledGames
             }
             if (MainProgram(dir) is { } exe) yield return new InstalledGame(TidyFolderName(name), source, Full(dir), exe);
         }
+    }
+
+    private static bool Overlap(string a, string b) => a.StartsWith(b, StringComparison.OrdinalIgnoreCase) || b.StartsWith(a, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>A folder the user added: one game when its program is right inside, else a folder of games.</summary>
+    public static IEnumerable<InstalledGame> InCustomFolder(string folder, IReadOnlyCollection<string>? mixedFolders = null)
+    {
+        const string source = "Your folder";
+        if (!Directory.Exists(folder)) return [];
+        // Downloads and the like hold loose installers next to games.
+        bool mixed = (mixedFolders ?? MixedFolders).Contains(Full(folder), StringComparer.OrdinalIgnoreCase);
+        if (!mixed && HasProgram(folder) && MainProgram(folder) is { } exe)
+            return [new InstalledGame(TidyFolderName(Path.GetFileName(Full(folder))), source, Full(folder), exe)];
+        return InFolder(folder, source);
+    }
+
+    private static bool HasProgram(string folder)
+    {
+        try { return Directory.EnumerateFiles(folder, "*.exe").Any(f => !GameCatalog.IsHelper(Path.GetFileName(f))); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+    }
+
+    private static string Known(Environment.SpecialFolder f) => Environment.GetFolderPath(f);
+
+    private static string[] MixedFolders =>
+        [Path.Combine(Known(Environment.SpecialFolder.UserProfile), "Downloads"), Known(Environment.SpecialFolder.DesktopDirectory), Known(Environment.SpecialFolder.MyDocuments)];
+
+    /// <summary>Why a folder can't be added (a whole drive, Windows, Program Files…), or null when it can.</summary>
+    public static string? WhyNotFolder(string folder)
+    {
+        string f = Full(folder);
+        if (Path.GetPathRoot(f) is { } root && f.TrimEnd('\\').Equals(root.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
+            return "That's a whole drive. Pick the folder on it that holds your games.";
+        string windows = Known(Environment.SpecialFolder.Windows);
+        if (f.Equals(windows, StringComparison.OrdinalIgnoreCase) || f.StartsWith(windows + "\\", StringComparison.OrdinalIgnoreCase))
+            return "That folder belongs to Windows. Pick the folder that holds your games.";
+        string[] broad = [Known(Environment.SpecialFolder.ProgramFiles), Known(Environment.SpecialFolder.ProgramFilesX86), Known(Environment.SpecialFolder.CommonApplicationData),
+            Known(Environment.SpecialFolder.UserProfile), Path.GetDirectoryName(Known(Environment.SpecialFolder.UserProfile)) ?? "",
+            Known(Environment.SpecialFolder.LocalApplicationData), Known(Environment.SpecialFolder.ApplicationData)];
+        return broad.Contains(f, StringComparer.OrdinalIgnoreCase)
+            ? "That folder holds all kinds of programs, not just games. Pick the folder inside it that holds your games." : null;
     }
 
     /// <summary>"My.Little.Universe.v1.5.0" → "My Little Universe".</summary>

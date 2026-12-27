@@ -90,6 +90,9 @@ public sealed class AppSettings
     public string[] GamesIncluded { get; set; } = [];
     public string[] GamesExcluded { get; set; } = [];
 
+    /// <summary>Extra folders to look for games in.</summary>
+    public string[] GameFolders { get; set; } = [];
+
     /// <summary>Ask GitHub once a day whether a newer PcWorkbench is out.</summary>
     public bool UpdateCheckEnabled { get; set; } = true;
 

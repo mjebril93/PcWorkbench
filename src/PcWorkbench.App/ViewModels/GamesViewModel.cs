@@ -125,6 +125,9 @@ public sealed class GameCard
 /// <summary>A game the user said isn't one.</summary>
 public sealed record HiddenGame(string Key, string Name);
 
+/// <summary>A folder the user added to the scan.</summary>
+public sealed record GameFolder(string Location);
+
 /// <summary>Installed games as cards, and each game's session reports: every game session, with FPS, temperatures, throttling and what ran in the background.</summary>
 public partial class GamesViewModel : ObservableObject
 {
@@ -152,6 +155,7 @@ public partial class GamesViewModel : ObservableObject
     public ObservableCollection<GameCard> Games { get; } = [];
     public ObservableCollection<GameReportItem> Reports { get; } = [];
     public ObservableCollection<HiddenGame> Hidden { get; } = [];
+    public ObservableCollection<GameFolder> Folders { get; } = [];
 
     [ObservableProperty] private string _summary = "";
     [ObservableProperty] private string? _nowPlaying;
@@ -160,8 +164,9 @@ public partial class GamesViewModel : ObservableObject
     [ObservableProperty] private bool _isEmpty;
     [ObservableProperty] private bool _noReports;
     [ObservableProperty] private bool _hasHidden;
+    [ObservableProperty] private bool _hasFolders;
     [ObservableProperty] private GameCard? _open;
-    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(ScanCommand))] private bool _isScanning;
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(ScanCommand), nameof(AddFolderCommand), nameof(RemoveFolderCommand))] private bool _isScanning;
     [ObservableProperty] private bool _enabled;
     [ObservableProperty] private bool _notify;
 
@@ -214,11 +219,11 @@ public partial class GamesViewModel : ObservableObject
         IsScanning = true;
         try
         {
-            string[] added = _settings.Current.GamesIncluded;
+            string[] added = _settings.Current.GamesIncluded, folders = _settings.Current.GameFolders;
             _games = await Task.Run(() =>
             {
                 _watcher.RefreshCatalog();   // new games are recorded right away too
-                var found = InstalledGames.Scan(GamePlaces.FromThisPc(added));
+                var found = InstalledGames.Scan(GamePlaces.FromThisPc(added, folders));
                 foreach (var file in found.Select(g => g.Image).OfType<string>())
                     lock (_pictures)
                         if (!_pictures.ContainsKey(file)) _pictures[file] = LoadPicture(file);
@@ -272,6 +277,10 @@ public partial class GamesViewModel : ObservableObject
             foreach (var e in entries)
                 Games.Add(new GameCard(e, e.Game.Image is { } f ? _pictures.GetValueOrDefault(f) : null));
         IsEmpty = Games.Count == 0 && _scanned;
+
+        Folders.Clear();
+        foreach (string f in s.GameFolders) Folders.Add(new GameFolder(f));
+        HasFolders = Folders.Count > 0;
 
         Hidden.Clear();
         foreach (string key in s.GamesExcluded.Where(k => !s.GamesIncluded.Any(i => k.EndsWith('\\') && i.StartsWith(k, StringComparison.OrdinalIgnoreCase))))
@@ -331,6 +340,41 @@ public partial class GamesViewModel : ObservableObject
         });
         Status = $"{GameCatalog.FriendlyName(path)} will be recorded as a game from now on.";
         _ = FindGamesAsync();
+    }
+
+    private bool CanChangeFolders => !IsScanning;
+
+    [RelayCommand(CanExecute = nameof(CanChangeFolders))]
+    private async Task AddFolderAsync()
+    {
+        var d = new OpenFolderDialog { Title = "Choose a folder that holds your games, or one game's folder" };
+        if (d.ShowDialog() != true) return;
+        string folder = Path.TrimEndingDirectorySeparator(d.FolderName);
+        if (InstalledGames.WhyNotFolder(folder) is { } why)
+        {
+            Status = why;
+            return;
+        }
+        if (_settings.Current.GameFolders.Contains(folder, StringComparer.OrdinalIgnoreCase))
+        {
+            Status = $"{folder} is already in the list.";
+            return;
+        }
+        Status = null;
+        _settings.Update(s => s.GameFolders = [.. s.GameFolders, folder]);
+        var before = _games.Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (!await FindGamesAsync()) return;
+        int n = _games.Count(g => g.Folder is not null && !before.Contains(g.Key) && g.Key.StartsWith(folder + "\\", StringComparison.OrdinalIgnoreCase));
+        Status = n == 0 ? $"No new games found in {folder}. It stays in the list and is checked at every scan."
+            : $"Found {n} game{(n == 1 ? "" : "s")} in {folder}. If one isn't a game, open it and choose Not a game.";
+    }
+
+    [RelayCommand(CanExecute = nameof(CanChangeFolders))]
+    private async Task RemoveFolderAsync(GameFolder item)
+    {
+        string folder = item.Location;
+        _settings.Update(s => s.GameFolders = [.. s.GameFolders.Where(f => !f.Equals(folder, StringComparison.OrdinalIgnoreCase))]);
+        if (await FindGamesAsync()) Status = $"{folder} isn't scanned any more. Nothing in it was changed, and reports are kept.";
     }
 
     [RelayCommand]

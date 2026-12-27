@@ -983,6 +983,8 @@ public partial class CommandBarViewModel : ObservableObject
                 () => OpenAndRun<CleanerViewModel>(typeof(CleanerPage), vm => vm.ScanCommand)),
             new("Scan for games", ["find games", "installed games", "detect games", "my games"], SymbolRegular.Games24, null,
                 () => OpenAndRun<GamesViewModel>(typeof(GamesPage), vm => vm.ScanCommand)),
+            new("Add a game folder", ["game folder", "custom game folder", "add games folder"], SymbolRegular.FolderAdd24, null,
+                () => OpenAndRun<GamesViewModel>(typeof(GamesPage), vm => vm.AddFolderCommand)),
             new("Scan the registry", ["registry scan"], SymbolRegular.Wrench24, null,
                 () => OpenAndRun<RegistryCleanerViewModel>(typeof(RegistryCleanerPage), vm => vm.ScanCommand)),
             new("Check for app updates", ["update apps", "update all", "app updates", "outdated", "upgrade"], SymbolRegular.ArrowCircleUp24, null,

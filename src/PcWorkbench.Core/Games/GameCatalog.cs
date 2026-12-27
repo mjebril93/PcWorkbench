@@ -102,7 +102,7 @@ public sealed class GameCatalog
     internal static bool IsHelper(string fileName) => NotGame.IsMatch(fileName);
 
     /// <summary>Reads this PC's game lists. Read-only; anything unreadable is skipped.</summary>
-    public static GameCatalog Load()
+    public static GameCatalog Load(IReadOnlyList<string>? customFolders = null)
     {
         var exes = new List<string>();
         var folders = new List<string>();
@@ -121,6 +121,8 @@ public sealed class GameCatalog
                 }
             }
         });
+        // Only the games found inside, so an installer in Downloads doesn't count as a game.
+        foreach (string f in customFolders ?? []) Try(() => folders.AddRange(InstalledGames.InCustomFolder(f).Select(g => g.Folder!)));
         return new GameCatalog(exes, folders);
     }
 

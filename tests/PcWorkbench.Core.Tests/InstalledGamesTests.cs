@@ -67,6 +67,45 @@ public sealed class InstalledGamesTests : IDisposable
     }
 
     [Fact]
+    public void Your_own_folder_can_hold_many_games_or_be_one()
+    {
+        string many = Path.GetDirectoryName(Path.GetDirectoryName(Make(@"Mine\One\one.exe")))!;
+        Make(@"Mine\Two\bin\two.exe");
+        Make(@"Mine\setup.exe");
+        string one = Path.GetDirectoryName(Make(@"Solo.v1.2\solo.exe"))!;
+        var games = InstalledGames.Scan(new GamePlaces { CustomFolders = [many, one, Path.Combine(_dir, "Unplugged")] });
+        Assert.Equal(["One", "Solo", "Two"], games.Select(g => g.Name).Order());
+        Assert.All(games, g => Assert.Equal("Your folder", g.Source));
+    }
+
+    [Fact]
+    public void A_downloads_style_folder_isnt_one_big_game()
+    {
+        string folder = Path.GetDirectoryName(Make(@"Downloads\some tool.exe"))!;
+        Make(@"Downloads\Racer\Racer.exe");
+        Assert.Equal(["Racer"], InstalledGames.InCustomFolder(folder, [folder]).Select(g => g.Name));
+    }
+
+    [Fact]
+    public void Adding_steams_own_folder_doesnt_list_games_twice()
+    {
+        SteamGame("10", "Alpha", "Alpha");
+        string steam = Path.Combine(_dir, "Steam");
+        var games = InstalledGames.Scan(new GamePlaces { SteamRoot = steam, CustomFolders = [steam, Path.Combine(steam, @"steamapps\common"), Path.Combine(steam, @"steamapps\common\Alpha")] });
+        Assert.Equal("Alpha", Assert.Single(games).Name);
+    }
+
+    [Fact]
+    public void Whole_drives_and_shared_folders_are_refused()
+    {
+        Assert.NotNull(InstalledGames.WhyNotFolder(@"C:\"));
+        Assert.NotNull(InstalledGames.WhyNotFolder(Environment.GetFolderPath(Environment.SpecialFolder.System)));
+        Assert.NotNull(InstalledGames.WhyNotFolder(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles) + "\\"));
+        Assert.NotNull(InstalledGames.WhyNotFolder(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)));
+        Assert.Null(InstalledGames.WhyNotFolder(_dir));
+    }
+
+    [Fact]
     public void Main_program_is_the_largest_near_the_top_that_isnt_a_helper()
     {
         Make(@"G\UnityCrashHandler64.exe", 900);
