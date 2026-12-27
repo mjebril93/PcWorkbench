@@ -21,6 +21,12 @@ public sealed record ContextMenuEntry(
     string? Clsid,
     IReadOnlyList<string> RegistryPaths)
 {
+    /// <summary>The entry's internal name, the same in every language: "opennewtab", "EPP".</summary>
+    public string Verb => RegistryPaths.Count == 0 ? "" : RegistryPaths[0][(RegistryPaths[0].LastIndexOf('\\') + 1)..].Trim();
+    /// <summary>Only for programs to call; Explorer never shows it.</summary>
+    public bool NeverShown { get; init; }
+    /// <summary>Only appears when Shift is held while right-clicking.</summary>
+    public bool ShiftOnly { get; init; }
     /// <summary>The program or DLL it points to is gone: usually left over from an uninstalled app.</summary>
     public bool FileMissing => FilePath is not null && Path.IsPathRooted(FilePath) && !File.Exists(FilePath);
 }
@@ -36,7 +42,7 @@ public sealed class ContextMenuManager
         ("*", "Files"),
         ("AllFilesystemObjects", "Files and folders"),
         ("Directory", "Folders"),
-        ("Folder", "Folders"),
+        ("Folder", "Folders and drives"),
         ("Directory\\Background", "Folder background"),
         ("Drive", "Drives"),
     ];
@@ -76,7 +82,12 @@ public sealed class ContextMenuManager
                         string name = DisplayName(vk, verb);
                         bool windows = IsWindowsFile(file) || (file is null && IsBuiltInVerb(verb));
                         commands[id] = new ContextMenuEntry(id, MenuEntryKind.Command, name, [label], file, Publisher(file),
-                            windows, vk.GetValue("LegacyDisable") is null, machine, null, [path]);
+                            windows, vk.GetValue("LegacyDisable") is null, machine, null, [path])
+                        {
+                            // Windows ships "find" switched off; its search box replaced it.
+                            NeverShown = vk.GetValue("ProgrammaticAccessOnly") is not null || (windows && verb.Equals("find", StringComparison.OrdinalIgnoreCase)),
+                            ShiftOnly = vk.GetValue("Extended") is not null,
+                        };
                     }
                 }
 

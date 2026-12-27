@@ -138,7 +138,12 @@ public partial class App : Application
                 services.AddSingleton<CrashesPage>();
                 services.AddSingleton<PrivacyPage>();
                 services.AddSingleton<ConnectionsPage>();
-                services.AddSingleton(_ => new TweakEngine());
+                // PCWORKBENCH_MENU_SAMPLES=1 (testing only): made-up right-click entries and the menu style under a scratch key.
+                bool menuSamples = Environment.GetEnvironmentVariable("PCWORKBENCH_MENU_SAMPLES") == "1";
+                const string menuKey = @"Software\PcWorkbenchTests\Menu";
+                services.AddSingleton(_ => menuSamples
+                    ? new TweakEngine(System.IO.Path.Combine(BackupViewModel.Places.DataFolder, "tweaks-backup.json"), (_, path) => (Microsoft.Win32.Registry.CurrentUser, menuKey + @"\Tweaks\" + path))
+                    : new TweakEngine());
                 services.AddSingleton(_ => new SelfInstaller());
                 services.AddSingleton<InstallViewModel>();
                 services.AddSingleton<UpdatesViewModel>();
@@ -160,7 +165,7 @@ public partial class App : Application
                 services.AddSingleton<CommandBarWindow>();
                 services.AddSingleton<IWifiService, WifiService>();
                 services.AddSingleton(_ => new ExplorerMenu());
-                services.AddSingleton(_ => new ContextMenuManager());
+                services.AddSingleton(_ => menuSamples ? new ContextMenuManager(menuKey + @"\User", menuKey + @"\Machine", menuKey + @"\Blocked") : new ContextMenuManager());
                 services.AddSingleton<ISettingsStore>(_ => new SettingsStore());
                 services.AddSingleton<IAutoStart>(_ => new AutoStart());
 

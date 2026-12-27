@@ -2,75 +2,176 @@
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      xmlns:sys="clr-namespace:System;assembly=System.Runtime"
       ScrollViewer.CanContentScroll="False"
       Title="Right-click menu">
+    <Page.Resources>
+        <!-- A small on/off pill: filled when on -->
+        <Style x:Key="Pill" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+            <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="B" CornerRadius="12" Padding="11,3" BorderThickness="1" Background="Transparent" BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}">
+                            <ContentPresenter VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Tag">
+                                <Trigger.Value><sys:Boolean>True</sys:Boolean></Trigger.Value>
+                                <Setter TargetName="B" Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                                <Setter TargetName="B" Property="BorderBrush" Value="Transparent" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Opacity" Value="0.85" /></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource TextFillColorPrimaryBrush}" /></Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value="0.45" /></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <DataTemplate x:Key="Row">
+            <Grid Margin="0,6" Visibility="{Binding IsShown, Converter={StaticResource BoolToVisible}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Style="{StaticResource TextPrimary}" FontSize="14" Text="{Binding Name}" TextWrapping="Wrap" />
+                    <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Text="{Binding Details}" TextWrapping="Wrap"
+                               Visibility="{Binding Details, Converter={StaticResource NullToCollapsed}}" />
+                    <TextBlock FontSize="12" Foreground="{DynamicResource SystemFillColorCautionBrush}" Text="{Binding Miss}" TextWrapping="Wrap"
+                               Visibility="{Binding Miss, Converter={StaticResource NullToCollapsed}}" />
+                </StackPanel>
+                <ItemsControl Grid.Column="1" ItemsSource="{Binding Spots}" VerticalAlignment="Center" Margin="12,0,6,0" Focusable="False">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Style="{StaticResource Pill}" Content="{Binding Label}" Tag="{Binding IsOn}" Command="{Binding ToggleCommand}" IsEnabled="{Binding CanChange}"
+                                    AutomationProperties.Name="{Binding Spoken}" ToolTip="Show or hide it in this place" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ui:ToggleSwitch Grid.Column="2" VerticalAlignment="Center" Margin="6,0,0,0" IsChecked="{Binding IsOn}" IsEnabled="{Binding CanChange}"
+                                 AutomationProperties.Name="{Binding Name}" ToolTip="{Binding Tooltip}" ToolTipService.ShowOnDisabled="True" />
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate x:Key="App">
+            <Border Padding="16,8" Margin="0,0,0,8" CornerRadius="6" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                    Visibility="{Binding IsShown, Converter={StaticResource BoolToVisible}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="40" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid Width="24" Height="24" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,8,0,0">
+                        <ui:SymbolIcon Symbol="CursorClick24" FontSize="20" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                       Visibility="{Binding Icon, Converter={StaticResource NullToCollapsed}, ConverterParameter=invert}" />
+                        <Image Source="{Binding Icon}" RenderOptions.BitmapScalingMode="HighQuality" />
+                    </Grid>
+                    <StackPanel Grid.Column="1">
+                        <Grid Margin="0,6,0,2" Visibility="{Binding HasTitle, Converter={StaticResource BoolToVisible}}">
+                            <TextBlock Style="{StaticResource TextPrimary}" FontSize="15" FontWeight="SemiBold" Text="{Binding Name}" VerticalAlignment="Center" Margin="0,2,60,2" />
+                            <ui:ToggleSwitch HorizontalAlignment="Right" VerticalAlignment="Center" IsChecked="{Binding IsOn}" IsEnabled="{Binding CanChange}"
+                                             AutomationProperties.Name="{Binding SwitchName}" ToolTip="{Binding Tooltip}" ToolTipService.ShowOnDisabled="True"
+                                             Visibility="{Binding HasSwitch, Converter={StaticResource BoolToVisible}}" />
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource Row}" Focusable="False" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </Page.Resources>
+
     <Grid Margin="0,8,0,0">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Grid Margin="0,0,0,12">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-            <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource TextSecondary}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap"
-                       Text="Switching an entry off only hides it; nothing is deleted. On Windows 11 these appear under &quot;Show more options&quot;. Entries from Store apps aren't listed." />
-            <StackPanel>
-                <TextBlock Style="{StaticResource PageTitle}" Text="Right-click menu" />
-                <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" Margin="0,4,0,0" Text="{Binding Summary}" />
-            </StackPanel>
-            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="16,4,0,0">
-                <CheckBox Content="Show Windows entries" IsChecked="{Binding ShowWindowsEntries}" Margin="0,0,12,0" VerticalAlignment="Center" />
-                <ui:TextBox Width="200" PlaceholderText="Search" Margin="0,0,8,0" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}">
-                    <ui:TextBox.Icon><ui:SymbolIcon Symbol="Search24" /></ui:TextBox.Icon>
-                </ui:TextBox>
-                <ui:Button Content="Refresh" Command="{Binding RefreshCommand}">
-                    <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowSync24" /></ui:Button.Icon>
-                </ui:Button>
-            </StackPanel>
-        </Grid>
-
-        <StackPanel Grid.Row="1">
-            <ProgressBar Height="4" IsIndeterminate="True" Margin="0,0,0,12" Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisible}}" />
-            <ui:InfoBar Margin="0,0,0,12" IsClosable="True" Severity="Informational" IsOpen="{Binding ShowAdminNote, Mode=OneTime}"
-                        Title="Most entries need administrator rights"
-                        Message="Entries installed for all users and all shell extensions can only be switched after you restart as administrator." />
-            <ui:InfoBar Margin="0,0,0,12" IsClosable="True" IsOpen="{Binding ShowMessage, Mode=TwoWay}"
-                        Severity="{Binding MessageSeverity}" Title="{Binding MessageTitle}" Message="{Binding MessageText}" />
+        <!-- Pinned header -->
+        <StackPanel Margin="0,0,14,10">
+            <Grid>
+                <StackPanel Margin="0,0,330,0">
+                    <TextBlock Style="{StaticResource PageTitle}" Text="Right-click menu" />
+                    <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding Summary}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,0,0">
+                    <ui:TextBox Width="200" PlaceholderText="Search" Margin="0,0,8,0" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}">
+                        <ui:TextBox.Icon><ui:SymbolIcon Symbol="Search24" /></ui:TextBox.Icon>
+                    </ui:TextBox>
+                    <ui:Button Content="Refresh" Command="{Binding RefreshCommand}">
+                        <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowSync24" /></ui:Button.Icon>
+                    </ui:Button>
+                </StackPanel>
+            </Grid>
+            <ItemsControl ItemsSource="{Binding Filters}" Margin="0,12,0,0" Focusable="False">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Style="{StaticResource Pill}" FontSize="13" Content="{Binding Name}" Tag="{Binding IsSelected}" AutomationProperties.Name="{Binding Name, StringFormat=Show {0}}"
+                                Command="{Binding DataContext.SelectFilterCommand, RelativeSource={RelativeSource AncestorType=Page}}" CommandParameter="{Binding}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Margin="2,6,0,0" TextWrapping="Wrap" Text="{Binding FilterNote}"
+                       Visibility="{Binding FilterNote, Converter={StaticResource NullToCollapsed}}" />
+            <ProgressBar Height="4" IsIndeterminate="True" Margin="0,8,0,0" Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisible}}" />
         </StackPanel>
 
-        <ui:ListView Grid.Row="2" ItemsSource="{Binding View}" VirtualizingPanel.ScrollUnit="Pixel" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-            <ui:ListView.ItemTemplate>
-                <DataTemplate>
-                    <Grid Margin="0,6,14,6">
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,14,16">
+                <ui:InfoBar Margin="0,0,0,8" IsClosable="True" IsOpen="{Binding ShowMessage, Mode=TwoWay}"
+                            Severity="{Binding MessageSeverity}" Title="{Binding MessageTitle}" Message="{Binding MessageText}" />
+                <ui:InfoBar Margin="0,0,0,8" IsClosable="True" Severity="Informational" IsOpen="{Binding ShowAdminNote, Mode=OneTime}"
+                            Title="Greyed-out switches need administrator" Message="They apply to everyone on this PC. Restart PcWorkbench as administrator to change them." />
+
+                <!-- Menu style -->
+                <Border Padding="16,10" Margin="0,0,0,8" CornerRadius="6" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        Visibility="{Binding IsWindows11, Converter={StaticResource BoolToVisible}}">
+                    <Grid>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <Grid Width="24" Height="24" Margin="0,0,14,0" VerticalAlignment="Center">
-                            <ui:SymbolIcon Symbol="CursorClick24" FontSize="20" Visibility="{Binding Icon, Converter={StaticResource NullToCollapsed}, ConverterParameter=invert}" />
-                            <Image Source="{Binding Icon}" Width="24" Height="24" RenderOptions.BitmapScalingMode="HighQuality" />
-                        </Grid>
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <TextBlock Style="{StaticResource TextPrimary}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Text="{Binding Details}" TextTrimming="CharacterEllipsis" />
-                            <TextBlock FontSize="12" Foreground="{DynamicResource SystemFillColorCautionBrush}" Text="{Binding Warning}" TextTrimming="CharacterEllipsis"
-                                       Visibility="{Binding Warning, Converter={StaticResource NullToCollapsed}}" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Style="{StaticResource TextPrimary}" FontSize="14" FontWeight="SemiBold" Text="Classic menu (Windows 10 style)" />
+                            <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" TextWrapping="Wrap" Text="{Binding StyleNote}" />
                         </StackPanel>
-                        <ui:ToggleSwitch Grid.Column="2" VerticalAlignment="Center" Margin="12,0,4,0"
-                                         IsChecked="{Binding Enabled}" IsEnabled="{Binding CanChange}"
-                                         ToolTip="{Binding Tooltip}" ToolTipService.ShowOnDisabled="True" />
+                        <ui:Button Grid.Column="1" Content="Restart Explorer to apply" Margin="12,0,6,0" VerticalAlignment="Center" Command="{Binding RestartExplorerCommand}"
+                                   Visibility="{Binding RestartPending, Converter={StaticResource BoolToVisible}}" />
+                        <ui:ToggleSwitch Grid.Column="2" VerticalAlignment="Center" Margin="6,0,0,0" IsChecked="{Binding IsClassic}" AutomationProperties.Name="Classic menu" />
                     </Grid>
-                </DataTemplate>
-            </ui:ListView.ItemTemplate>
-        </ui:ListView>
+                </Border>
+
+                <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" Margin="2,8,0,8" Text="Nothing matches."
+                           Visibility="{Binding NothingFound, Converter={StaticResource BoolToVisible}}" />
+
+                <StackPanel Visibility="{Binding HasLeftovers, Converter={StaticResource BoolToVisible}}">
+                    <TextBlock Style="{StaticResource TextPrimary}" FontSize="14" FontWeight="SemiBold" Margin="2,8,0,0" Text="Leftovers" />
+                    <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Margin="2,0,0,8" TextWrapping="Wrap"
+                               Text="Their program is gone, probably uninstalled, so these do nothing. Safe to hide." />
+                    <ItemsControl ItemsSource="{Binding Leftovers}" ItemTemplate="{StaticResource App}" Focusable="False" />
+                </StackPanel>
+
+                <ItemsControl ItemsSource="{Binding Apps}" ItemTemplate="{StaticResource App}" Focusable="False" />
+
+                <Expander IsExpanded="{Binding WindowsOpen}" Header="{Binding WindowsTitle}" Margin="0,4,0,0"
+                          Visibility="{Binding HasWindows, Converter={StaticResource BoolToVisible}}">
+                    <ItemsControl ItemsSource="{Binding WindowsRows}" ItemTemplate="{StaticResource Row}" Focusable="False" />
+                </Expander>
+
+                <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Margin="2,10,0,0" TextWrapping="Wrap"
+                           Text="Entries that Microsoft Store apps add aren't listed here." />
+            </StackPanel>
+        </ScrollViewer>
     </Grid>
 </Page>
