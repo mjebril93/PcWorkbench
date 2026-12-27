@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -86,18 +87,55 @@ public sealed partial class GameReportItem : ObservableObject
         return pts;
     }
 
-    private static string Day(DateTime t) =>
-        t.Date == DateTime.Today ? "Today" : t.Date == DateTime.Today.AddDays(-1) ? "Yesterday"
+    public static string Day(DateTime t, bool inSentence = false) =>
+        t.Date == DateTime.Today ? (inSentence ? "today" : "Today") : t.Date == DateTime.Today.AddDays(-1) ? (inSentence ? "yesterday" : "Yesterday")
         : t.ToString(t.Year == DateTime.Today.Year ? "ddd d MMM" : "d MMM yyyy", CultureInfo.CurrentCulture);
 }
 
-/// <summary>Game session reports: every game session, with FPS, temperatures, throttling and what ran in the background.</summary>
+/// <summary>A game's card; opens its reports.</summary>
+public sealed class GameCard
+{
+    public GameCard(GameEntry entry, ImageSource? picture)
+    {
+        Entry = entry;
+        Picture = picture;
+        Icon = picture is null ? FileIcons.Get(entry.Game.Exe) : null;
+        int n = entry.Reports.Count;
+        ReportsText = n == 0 ? "No reports yet" : $"{n} report{(n == 1 ? "" : "s")}, {GameReportBuilder.Duration(TimeSpan.FromTicks(entry.Reports.Sum(r => r.Duration.Ticks)))}";
+        PlayedText = entry.LastPlayed is { } p ? "Last played " + GameReportItem.Day(p, inSentence: true) : "";
+        Details = string.Join("  ·  ", new[]
+        {
+            entry.Game.Source, entry.Game.SizeBytes is { } b ? $"{b / 1073741824.0:0.#} GB" : "", PlayedText, ReportsText,
+        }.Where(x => x.Length > 0));
+    }
+
+    public GameEntry Entry { get; }
+    public string Name => Entry.Game.Name;
+    public string Source => Entry.Game.Source;
+    public ImageSource? Picture { get; }
+    public ImageSource? Icon { get; }
+    public bool HasReports => Entry.Reports.Count > 0;
+    public string ReportsText { get; }
+    public string PlayedText { get; }
+    public string Details { get; }
+    public string? Location => Entry.Game.Folder ?? Entry.Game.Exe;
+    public string Spoken => $"{Name}, {ReportsText}";
+}
+
+/// <summary>A game the user said isn't one.</summary>
+public sealed record HiddenGame(string Key, string Name);
+
+/// <summary>Installed games as cards, and each game's session reports: every game session, with FPS, temperatures, throttling and what ran in the background.</summary>
 public partial class GamesViewModel : ObservableObject
 {
     private readonly GameWatcher _watcher;
     private readonly ISettingsStore _settings;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(5) };
+    private readonly Dictionary<string, ImageSource?> _pictures = new(StringComparer.OrdinalIgnoreCase);
+    private IReadOnlyList<InstalledGame> _games = [];
+    private bool _scanned;
     private string? _selectId;
+    private string? _openKey;   // the open game: its folder or program
 
     public GamesViewModel(GameWatcher watcher, ISettingsStore settings)
     {
@@ -111,13 +149,19 @@ public partial class GamesViewModel : ObservableObject
     }
 
     public bool IsElevated { get; } = Elevation.IsElevated;
+    public ObservableCollection<GameCard> Games { get; } = [];
     public ObservableCollection<GameReportItem> Reports { get; } = [];
+    public ObservableCollection<HiddenGame> Hidden { get; } = [];
 
     [ObservableProperty] private string _summary = "";
     [ObservableProperty] private string? _nowPlaying;
     [ObservableProperty] private string? _note;
     [ObservableProperty] private string? _status;
     [ObservableProperty] private bool _isEmpty;
+    [ObservableProperty] private bool _noReports;
+    [ObservableProperty] private bool _hasHidden;
+    [ObservableProperty] private GameCard? _open;
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(ScanCommand))] private bool _isScanning;
     [ObservableProperty] private bool _enabled;
     [ObservableProperty] private bool _notify;
 
@@ -129,6 +173,7 @@ public partial class GamesViewModel : ObservableObject
         Refresh();
         UpdateNow();
         _timer.Start();
+        if (!_scanned) _ = FindGamesAsync();
     }
 
     public void Deactivate() => _timer.Stop();
@@ -143,32 +188,131 @@ public partial class GamesViewModel : ObservableObject
     private void UpdateNow()
     {
         NowPlaying = _watcher.NowPlaying is { } n
-            ? $"Recording {n} now ({GameReportBuilder.Duration(DateTime.Now - (_watcher.PlayingSince ?? DateTime.Now))}){(_watcher.MeasuringFps ? ", with FPS" : "")}. The report appears here when it closes."
+            ? $"Recording {n} now ({GameReportBuilder.Duration(DateTime.Now - (_watcher.PlayingSince ?? DateTime.Now))}){(_watcher.MeasuringFps ? ", with FPS" : "")}. The report appears under the game when it closes."
             : null;
         Note = !IsElevated
             ? "Restart as administrator to also measure frames per second (FPS), 1% lows and stutters. Temperatures and throttling are recorded either way."
             : null;
     }
 
-    [RelayCommand]
+    private bool CanScan => !IsScanning;
+
+    [RelayCommand(CanExecute = nameof(CanScan))]
+    private async Task ScanAsync()
+    {
+        Status = null;
+        var before = _games.Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        bool first = !_scanned;
+        if (!await FindGamesAsync()) return;
+        int added = _games.Count(g => !before.Contains(g.Key));
+        Status = $"Found {_games.Count} installed game{(_games.Count == 1 ? "" : "s")}" + (first ? "." : added == 0 ? ", nothing new." : $", {added} new.");
+    }
+
+    private async Task<bool> FindGamesAsync()
+    {
+        if (IsScanning) return false;
+        IsScanning = true;
+        try
+        {
+            string[] added = _settings.Current.GamesIncluded;
+            _games = await Task.Run(() =>
+            {
+                _watcher.RefreshCatalog();   // new games are recorded right away too
+                var found = InstalledGames.Scan(GamePlaces.FromThisPc(added));
+                foreach (var file in found.Select(g => g.Image).OfType<string>())
+                    lock (_pictures)
+                        if (!_pictures.ContainsKey(file)) _pictures[file] = LoadPicture(file);
+                return found;
+            });
+            _scanned = true;
+            Refresh();
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Status = "The scan didn't finish: " + e.Message;
+            return false;
+        }
+        finally { IsScanning = false; }
+    }
+
+    private static BitmapImage? LoadPicture(string file)
+    {
+        try
+        {
+            var b = new BitmapImage();
+            b.BeginInit();
+            b.CacheOption = BitmapCacheOption.OnLoad;   // Steam's file isn't kept open
+            b.DecodePixelWidth = 460;
+            b.UriSource = new Uri(file);
+            b.EndInit();
+            b.Freeze();
+            return b;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or NotSupportedException or FileFormatException or ArgumentException) { return null; }
+    }
+
     private void Refresh()
     {
         var all = _watcher.Store.All;
         var month = all.Where(r => r.Start >= DateTime.Now.AddDays(-30)).ToList();
         var hours = month.Sum(r => r.Duration.TotalHours);
         Summary = all.Count == 0
-            ? $"Reports appear here after you play: PcWorkbench watches in the background (the tray is fine) and recognises {(_watcher.KnownGames > 0 ? "your installed games" : "games")} and anything full screen that keeps the graphics card busy."
+            ? "Play a game and its report appears here: PcWorkbench watches in the background (the tray is fine)."
             : $"{month.Count} session{(month.Count == 1 ? "" : "s")} in the last 30 days, {(hours < 1 ? $"{hours * 60:0} min" : $"{hours:0.#} h")} played"
               + (month.Count(r => r.Throttled) is var t and > 0 ? $", {t} slowed down by heat." : ".");
 
-        var expanded = Reports.Where(r => r.IsExpanded).Select(r => r.Report.Id).ToHashSet();
+        var s = _settings.Current;
+        // Adding a program by hand wins over hiding its folder.
+        bool IsHidden(InstalledGame g) => s.GamesExcluded.Contains(g.Key, StringComparer.OrdinalIgnoreCase) && !s.GamesIncluded.Any(g.Owns);
+        var entries = InstalledGames.WithReports(_games, all).Where(e => !IsHidden(e.Game) || e.Reports.Count > 0).ToList();
+
+        Games.Clear();
+        lock (_pictures)
+            foreach (var e in entries)
+                Games.Add(new GameCard(e, e.Game.Image is { } f ? _pictures.GetValueOrDefault(f) : null));
+        IsEmpty = Games.Count == 0 && _scanned;
+
+        Hidden.Clear();
+        foreach (string key in s.GamesExcluded.Where(k => !s.GamesIncluded.Any(i => k.EndsWith('\\') && i.StartsWith(k, StringComparison.OrdinalIgnoreCase))))
+            Hidden.Add(new HiddenGame(key, _games.FirstOrDefault(g => g.Key.Equals(key, StringComparison.OrdinalIgnoreCase))?.Name
+                ?? (key.EndsWith('\\') ? InstalledGames.TidyFolderName(Path.GetFileName(key.TrimEnd('\\'))) : GameCatalog.FriendlyName(key))));
+        HasHidden = Hidden.Count > 0;
+
+        // Keep the open game open; a program's card may have become its folder's card since.
+        var open = _selectId is { } id ? Games.FirstOrDefault(c => c.Entry.Reports.Any(r => r.Id == id))
+            : _openKey is { } k2 ? Games.FirstOrDefault(c => c.Entry.Game.Key.Equals(k2, StringComparison.OrdinalIgnoreCase)) ?? Games.FirstOrDefault(c => c.Entry.Game.Owns(k2))
+            : null;
+        Show(open);
+    }
+
+    private void Show(GameCard? card)
+    {
+        bool same = card is not null && Open is not null && _openKey is not null && (card.Entry.Game.Key.Equals(_openKey, StringComparison.OrdinalIgnoreCase) || card.Entry.Game.Owns(_openKey));
+        var expanded = same ? Reports.Where(r => r.IsExpanded).Select(r => r.Report.Id).ToHashSet() : [];
         if (_selectId is not null) expanded.Add(_selectId);
-        else if (Reports.Count == 0 && all.Count > 0) expanded.Add(all[0].Id);   // the newest report starts open
+        else if (!same && card?.Entry.Reports.Count > 0) expanded.Add(card.Entry.Reports[0].Id);   // the newest report starts open
         _selectId = null;
+        _openKey = card?.Entry.Game.Key;
         Reports.Clear();
-        foreach (var r in all)
+        foreach (var r in card?.Entry.Reports ?? [])
             Reports.Add(new GameReportItem(r) { IsExpanded = expanded.Contains(r.Id) });
-        IsEmpty = Reports.Count == 0;
+        NoReports = card is not null && Reports.Count == 0;
+        Open = card;
+    }
+
+    [RelayCommand]
+    private void OpenGame(GameCard card)
+    {
+        Status = null;
+        Show(card);
+    }
+
+    [RelayCommand]
+    private void Back()
+    {
+        Status = null;
+        Show(null);
     }
 
     [RelayCommand]
@@ -186,27 +330,40 @@ public partial class GamesViewModel : ObservableObject
             s.GamesExcluded = [.. s.GamesExcluded.Where(p => !p.Equals(path, StringComparison.OrdinalIgnoreCase))];
         });
         Status = $"{GameCatalog.FriendlyName(path)} will be recorded as a game from now on.";
+        _ = FindGamesAsync();
     }
 
     [RelayCommand]
-    private async Task NotAGameAsync(GameReportItem item)
+    private async Task NotAGameAsync(GameCard card)
     {
+        int n = card.Entry.Reports.Count;
         var ask = new Wpf.Ui.Controls.MessageBox
         {
-            Title = $"{item.Name} isn't a game?",
-            Content = $"PcWorkbench will stop recording it and remove its {item.Name} reports.\n\n{item.Report.Path}",
+            Title = $"{card.Name} isn't a game?",
+            Content = "PcWorkbench will hide it and stop recording it"
+                + (n > 0 ? $", and delete its {n} report{(n == 1 ? "" : "s")}, which can't be undone" : "") + $". Nothing is uninstalled.\n\n{card.Location}",
             PrimaryButtonText = "Not a game",
             CloseButtonText = "Cancel",
         };
         if (await ask.ShowDialogAsync() != Wpf.Ui.Controls.MessageBoxResult.Primary) return;
-        string path = item.Report.Path;
+        var game = card.Entry.Game;
         _settings.Update(s =>
         {
-            s.GamesExcluded = [.. s.GamesExcluded.Where(p => !p.Equals(path, StringComparison.OrdinalIgnoreCase)), path];
-            s.GamesIncluded = [.. s.GamesIncluded.Where(p => !p.Equals(path, StringComparison.OrdinalIgnoreCase))];
+            s.GamesExcluded = [.. s.GamesExcluded.Where(p => !p.Equals(game.Key, StringComparison.OrdinalIgnoreCase)), game.Key];
+            s.GamesIncluded = [.. s.GamesIncluded.Where(p => !game.Owns(p))];
         });
-        _watcher.Store.RemoveProgram(path);
-        Status = $"{item.Name} won't be recorded any more.";
+        _openKey = null;
+        foreach (string path in card.Entry.Reports.Select(r => r.Path).Distinct(StringComparer.OrdinalIgnoreCase)) _watcher.Store.RemoveProgram(path);
+        Refresh();
+        Status = $"{card.Name} is hidden and won't be recorded. You can bring it back at the bottom of this page.";
+    }
+
+    [RelayCommand]
+    private void BringBack(HiddenGame game)
+    {
+        _settings.Update(s => s.GamesExcluded = [.. s.GamesExcluded.Where(p => !p.Equals(game.Key, StringComparison.OrdinalIgnoreCase))]);
+        Status = $"{game.Name} counts as a game again.";
+        Refresh();
     }
 
     [RelayCommand]
@@ -224,9 +381,13 @@ public partial class GamesViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private static void OpenLocation(GameReportItem item)
+    private void OpenLocation(GameCard card)
     {
-        if (File.Exists(item.Report.Path))
-            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{item.Report.Path}\"") { UseShellExecute = true });
+        var g = card.Entry.Game;
+        if (g.Exe is not null && File.Exists(g.Exe))
+            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{g.Exe}\"") { UseShellExecute = true });
+        else if (g.Folder is not null && Directory.Exists(g.Folder))
+            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{g.Folder}\"") { UseShellExecute = true });
+        else Status = $"{card.Name} isn't on this PC any more.";
     }
 }

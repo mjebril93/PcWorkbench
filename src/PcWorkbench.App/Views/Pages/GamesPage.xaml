@@ -13,16 +13,17 @@
         <!-- Pinned header -->
         <StackPanel Margin="0,0,14,8">
             <Grid>
-                <StackPanel Margin="0,0,200,0">
+                <StackPanel Margin="0,0,300,0">
                     <TextBlock Style="{StaticResource PageTitle}" Text="Game reports" />
                     <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding Summary}" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,0,0">
+                    <ui:ProgressRing IsIndeterminate="True" Width="18" Height="18" Margin="0,0,10,0"
+                                     Visibility="{Binding IsScanning, Converter={StaticResource BoolToVisible}}" />
                     <ui:Button Content="Add a game…" Command="{Binding AddGameCommand}" Margin="0,0,8,0"
-                               ToolTip="Pick a game's program that PcWorkbench doesn't recognise" />
-                    <ui:Button Command="{Binding RefreshCommand}" ToolTip="Refresh" Padding="8">
-                        <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowClockwise24" /></ui:Button.Icon>
-                    </ui:Button>
+                               ToolTip="Pick a game's program that the scan doesn't find" />
+                    <ui:Button Content="Scan for games" Appearance="Primary" Command="{Binding ScanCommand}"
+                               ToolTip="Look for installed games: Steam, Epic, GOG, EA, Ubisoft, Xbox, Games folders and games Windows has seen" />
                 </StackPanel>
             </Grid>
 
@@ -53,10 +54,108 @@
                        Visibility="{Binding Status, Converter={StaticResource NullToCollapsed}}" />
         </StackPanel>
 
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+        <ScrollViewer x:Name="Scroller" Grid.Row="1" VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,14,16">
-                <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" Margin="2,8,0,0" Text="No game sessions recorded yet."
-                           Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisible}}" />
+                <!-- All games -->
+                <StackPanel Visibility="{Binding Open, Converter={StaticResource NullToCollapsed}, ConverterParameter=invert}">
+                    <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" Margin="2,8,0,0" TextWrapping="Wrap"
+                               Text="No installed games found. Use Add a game… to pick one yourself."
+                               Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisible}}" />
+                    <ItemsControl ItemsSource="{Binding Games}" Margin="0,0,-10,0">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Width="214" Margin="0,0,10,10" Cursor="Hand" AutomationProperties.Name="{Binding Spoken}" ToolTip="{Binding Name}"
+                                        Command="{Binding DataContext.OpenGameCommand, RelativeSource={RelativeSource AncestorType=Page}}" CommandParameter="{Binding}">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="Card" CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                                                <StackPanel>
+                                                    <Border Height="99" CornerRadius="5,5,0,0" Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}">
+                                                        <Grid>
+                                                            <ui:SymbolIcon x:Name="NoIcon" Symbol="Games24" FontSize="36" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Visibility="Collapsed" />
+                                                            <Image Source="{Binding Icon}" Width="40" Height="40" />
+                                                            <Border CornerRadius="5,5,0,0">
+                                                                <Border.Background><ImageBrush ImageSource="{Binding Picture}" Stretch="UniformToFill" /></Border.Background>
+                                                            </Border>
+                                                        </Grid>
+                                                    </Border>
+                                                    <StackPanel Margin="12,8,12,10">
+                                                        <TextBlock Style="{StaticResource TextPrimary}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
+                                                        <TextBlock x:Name="ReportsLine" FontSize="12" Margin="0,2,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" Text="{Binding ReportsText}" />
+                                                        <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" TextTrimming="CharacterEllipsis">
+                                                            <Run Text="{Binding Source, Mode=OneWay}" /><Run x:Name="Gap" Text="  " /><Run Text="{Binding PlayedText, Mode=OneWay}" />
+                                                        </TextBlock>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding HasReports}" Value="True">
+                                                    <Setter TargetName="ReportsLine" Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                                                    <Setter TargetName="ReportsLine" Property="FontWeight" Value="SemiBold" />
+                                                </DataTrigger>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding Picture}" Value="{x:Null}" />
+                                                        <Condition Binding="{Binding Icon}" Value="{x:Null}" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter TargetName="NoIcon" Property="Visibility" Value="Visible" />
+                                                </MultiDataTrigger>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                                </Trigger>
+                                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                                    <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <StackPanel Margin="2,8,0,0" Visibility="{Binding HasHidden, Converter={StaticResource BoolToVisible}}">
+                        <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" Margin="0,0,0,6" Text="Hidden: not games" />
+                        <ItemsControl ItemsSource="{Binding Hidden}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                        <ui:Button Content="Bring back" Margin="0,0,10,0"
+                                                   Command="{Binding DataContext.BringBackCommand, RelativeSource={RelativeSource AncestorType=Page}}" CommandParameter="{Binding}" />
+                                        <TextBlock Style="{StaticResource TextPrimary}" FontSize="13" VerticalAlignment="Center" Text="{Binding Name}" ToolTip="{Binding Key}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- One game -->
+                <StackPanel Visibility="{Binding Open, Converter={StaticResource NullToCollapsed}}">
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ui:Button Command="{Binding BackCommand}" Content="All games" VerticalAlignment="Center" Margin="0,0,14,0">
+                            <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowLeft24" /></ui:Button.Icon>
+                        </ui:Button>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Style="{StaticResource TextPrimary}" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Text="{Binding Open.Name}" />
+                            <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" TextWrapping="Wrap" Text="{Binding Open.Details}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                            <ui:Button Content="Open file location" Margin="0,0,8,0" Command="{Binding OpenLocationCommand}" CommandParameter="{Binding Open}" />
+                            <ui:Button Content="Not a game" ToolTip="Hide it, stop recording it and delete its reports"
+                                       Command="{Binding NotAGameCommand}" CommandParameter="{Binding Open}" />
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" Margin="2,0,0,0" TextWrapping="Wrap"
+                               Text="No reports yet. Play it for at least 2 minutes with PcWorkbench running, and a report appears here when you close it."
+                               Visibility="{Binding NoReports, Converter={StaticResource BoolToVisible}}" />
                 <ItemsControl ItemsSource="{Binding Reports}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
@@ -88,7 +187,7 @@
                                         </ui:SymbolIcon>
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                             <TextBlock Style="{StaticResource TextPrimary}" FontSize="15">
-                                                <Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="   " /><Run Text="{Binding When, Mode=OneWay}" FontSize="13" Foreground="{DynamicResource TextFillColorSecondaryBrush}" /><Run Text="  ·  " FontSize="13" Foreground="{DynamicResource TextFillColorSecondaryBrush}" /><Run Text="{Binding Duration, Mode=OneWay}" FontSize="13" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                <Run Text="{Binding When, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="  ·  " FontSize="13" Foreground="{DynamicResource TextFillColorSecondaryBrush}" /><Run Text="{Binding Duration, Mode=OneWay}" FontSize="13" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                             </TextBlock>
                                             <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Text="{Binding Line}" />
                                         </StackPanel>
@@ -188,10 +287,6 @@
                                         </StackPanel>
 
                                         <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                                            <ui:Button Content="Open file location" Margin="0,0,8,0"
-                                                       Command="{Binding DataContext.OpenLocationCommand, RelativeSource={RelativeSource AncestorType=Page}}" CommandParameter="{Binding}" />
-                                            <ui:Button Content="Not a game" Margin="0,0,8,0" ToolTip="Stop recording this program and remove its reports"
-                                                       Command="{Binding DataContext.NotAGameCommand, RelativeSource={RelativeSource AncestorType=Page}}" CommandParameter="{Binding}" />
                                             <ui:Button Content="Delete report"
                                                        Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=Page}}" CommandParameter="{Binding}" />
                                             <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" VerticalAlignment="Center" Margin="12,0,0,0"
@@ -204,6 +299,7 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
+                </StackPanel>
             </StackPanel>
         </ScrollViewer>
     </Grid>

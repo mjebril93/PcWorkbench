@@ -60,7 +60,10 @@ public sealed class GameCatalog
     public Verdict Decide(string path, IReadOnlyCollection<string> included, IReadOnlyCollection<string> excluded)
     {
         if (excluded.Contains(path, StringComparer.OrdinalIgnoreCase)) return Verdict.NotGame;
-        if (included.Contains(path, StringComparer.OrdinalIgnoreCase) || IsKnown(path)) return Verdict.Game;
+        if (included.Contains(path, StringComparer.OrdinalIgnoreCase)) return Verdict.Game;
+        // An entry ending in "\" is a whole game folder.
+        if (excluded.Any(e => e.EndsWith('\\') && path.StartsWith(e, StringComparison.OrdinalIgnoreCase))) return Verdict.NotGame;
+        if (IsKnown(path)) return Verdict.Game;
         return MayAutoDetect(path) ? Verdict.MaybeIfBusy : Verdict.NotGame;
     }
 
@@ -92,6 +95,12 @@ public sealed class GameCatalog
 
     // ---- reading what's installed
 
+    internal static string EpicManifests =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), @"Epic\EpicGamesLauncher\Data\Manifests");
+
+    /// <summary>Installers, crash reporters, anti-cheat and the like.</summary>
+    internal static bool IsHelper(string fileName) => NotGame.IsMatch(fileName);
+
     /// <summary>Reads this PC's game lists. Read-only; anything unreadable is skipped.</summary>
     public static GameCatalog Load()
     {
@@ -99,7 +108,7 @@ public sealed class GameCatalog
         var folders = new List<string>();
         Try(() => exes.AddRange(GameBarExes()));
         Try(() => folders.AddRange(SteamFolders(SteamRoot())));
-        Try(() => folders.AddRange(EpicFolders(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), @"Epic\EpicGamesLauncher\Data\Manifests"))));
+        Try(() => folders.AddRange(EpicFolders(EpicManifests)));
         Try(() => folders.AddRange(GogFolders()));
         Try(() =>
         {
@@ -115,14 +124,14 @@ public sealed class GameCatalog
         return new GameCatalog(exes, folders);
     }
 
-    private static void Try(Action a)
+    internal static void Try(Action a)
     {
         try { a(); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException or ArgumentException) { }
     }
 
     /// <summary>HKCU\System\GameConfigStore\Children\*: MatchedExeFullPath of games the Game Bar has seen.</summary>
-    private static IEnumerable<string> GameBarExes()
+    internal static IEnumerable<string> GameBarExes()
     {
         using var key = Registry.CurrentUser.OpenSubKey(@"System\GameConfigStore\Children");
         if (key is null) yield break;
@@ -133,7 +142,7 @@ public sealed class GameCatalog
         }
     }
 
-    private static string? SteamRoot()
+    internal static string? SteamRoot()
     {
         using var key = Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam");
         return (key?.GetValue("SteamPath") as string)?.Replace('/', '\\');
