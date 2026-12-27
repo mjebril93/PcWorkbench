@@ -9,6 +9,7 @@ Built with C# / WPF on .NET 10.
 ## Features
 
 **Monitor**
+- **Health check:** one button on the Dashboard checks drives, free space, junk, crashes, heat, start-up, changes, app and driver updates, and lists what needs attention, most important first. It only looks
 - **Dashboard:** system overview, live memory, drives, temperatures, quick actions and one-click repair tools
 - **Weekly summary:** a "This week" card on the Dashboard (and "how was my week" in the command bar): crashes, anything Sentinel flagged, hottest temperatures, electricity cost, games played, usual start-up time and how long the PC was on, each line one click from its page. One notification every Sunday evening (or the next time the PC is on), which can be switched off
 - **Hardware monitor:** CPU/GPU temperatures, load, clocks, fans and power, with 60-second graphs and min/max

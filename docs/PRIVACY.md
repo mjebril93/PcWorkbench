@@ -21,8 +21,8 @@ It goes online only for the things below. Whichever service is contacted sees yo
 | Setting up Ask your PC | Hugging Face, NuGet | Only the download requests. The AI then runs on your PC and your questions aren't sent |
 | Connections page, and questions about your connections | Your usual DNS server | The addresses your PC is connected to, to find their names |
 | Network page tests | Your router and the servers named on the page | A ping |
-| App updates | winget (Microsoft) and the apps' own download servers | What winget sends |
-| Driver updates, Windows repair | Windows Update (Microsoft) | What Windows Update sends |
+| App updates, and the Dashboard's health check | winget (Microsoft) and the apps' own download servers | What winget sends |
+| Driver updates, the health check, Windows repair | Windows Update (Microsoft) | What Windows Update sends |
 | Reading a crash dump with WinDbg | Microsoft's symbol server | Which Windows files need symbols; not the dump itself |
 | Bringing back a removed app | Microsoft Store | What the Store sends |
 

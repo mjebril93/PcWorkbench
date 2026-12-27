@@ -46,6 +46,76 @@
                 </Grid>
             </Border>
 
+            <!-- Health check -->
+            <Border x:Name="HealthPanel" Margin="0,0,0,14" Padding="16,12" CornerRadius="8" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Style="{StaticResource CardLabel}" Text="{Binding Label}" />
+                            <TextBlock Style="{StaticResource CardValue}" Text="{Binding Headline}" />
+                        </StackPanel>
+                        <ui:Button Grid.Column="1" Content="Check my PC" Appearance="Primary" Margin="16,0,0,0" VerticalAlignment="Center" Command="{Binding CheckCommand}"
+                                   ToolTip="Looks at drives, space, junk, crashes, heat, start-up, changes and updates. Nothing is changed." />
+                    </Grid>
+                    <ProgressBar Margin="0,10,0,0" Height="4" Minimum="0" Maximum="1" Value="{Binding Progress, Mode=OneWay}"
+                                 Visibility="{Binding IsChecking, Converter={StaticResource BoolToVis}}" />
+                    <ItemsControl ItemsSource="{Binding Findings}" Margin="0,8,0,0" Visibility="{Binding HasFindings, Converter={StaticResource BoolToVis}}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                                        Cursor="Hand" Padding="0,4" HorizontalAlignment="Stretch" AutomationProperties.Name="{Binding Text}" ToolTip="{Binding Hint}">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="Bd" Background="Transparent" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                                                <ContentPresenter />
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <ui:SymbolIcon Symbol="{Binding Icon}" FontSize="18" Margin="0,0,10,0" VerticalAlignment="Top">
+                                            <ui:SymbolIcon.Style>
+                                                <Style TargetType="ui:SymbolIcon">
+                                                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Level}" Value="Act"><Setter Property="Foreground" Value="#FFE5484D" /></DataTrigger>
+                                                        <DataTrigger Binding="{Binding Level}" Value="Look"><Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" /></DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </ui:SymbolIcon.Style>
+                                        </ui:SymbolIcon>
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Text="{Binding Text}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                            <TextBlock Text="{Binding Advice}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                       Visibility="{Binding Advice, Converter={StaticResource NullToCollapsed}}" />
+                                        </StackPanel>
+                                        <ui:SymbolIcon Grid.Column="2" Symbol="ChevronRight20" FontSize="12" Margin="8,0,2,0" VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                                       Visibility="{Binding HasPage, Converter={StaticResource BoolToVis}}" />
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <ui:Button Content="{Binding GoodText}" Padding="10,4" Margin="0,8,0,0" Command="{Binding ToggleGoodCommand}"
+                               Visibility="{Binding HasGood, Converter={StaticResource BoolToVis}}" />
+                </StackPanel>
+            </Border>
+
             <!-- This week / last week -->
             <Border Margin="0,0,0,14" Padding="16,12" CornerRadius="8" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
                     BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">

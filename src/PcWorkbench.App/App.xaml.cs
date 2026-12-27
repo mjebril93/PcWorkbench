@@ -121,6 +121,8 @@ public partial class App : Application
                 services.AddSingleton<UpdateService>();
                 services.AddSingleton<BootService>();
                 services.AddSingleton<WeeklyService>();
+                services.AddSingleton<HealthCheckService>();
+                services.AddSingleton<HealthCheckViewModel>();
                 services.AddSingleton<TrayMemory>();
                 services.AddSingleton<AskService>();
                 services.AddSingleton<AskViewModel>();

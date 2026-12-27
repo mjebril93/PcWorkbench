@@ -5,12 +5,13 @@ namespace PcWorkbench.App.Views.Pages;
 
 public partial class DashboardPage : Page
 {
-    public DashboardPage(DashboardViewModel viewModel, QuickActionsViewModel quickActions, RepairViewModel repair)
+    public DashboardPage(DashboardViewModel viewModel, QuickActionsViewModel quickActions, RepairViewModel repair, HealthCheckViewModel health)
     {
         DataContext = viewModel;
         InitializeComponent();
         QuickActionsPanel.DataContext = quickActions;
         RepairPanel.DataContext = repair;
+        HealthPanel.DataContext = health;
         Loaded += async (_, _) =>
         {
             _ = quickActions.RefreshAsync();

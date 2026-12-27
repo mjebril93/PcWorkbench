@@ -981,6 +981,8 @@ public partial class CommandBarViewModel : ObservableObject
                 () => SystemActions.RecycleBinSize() is var (bytes, n) && n > 0 ? $"{n:N0} item{(n == 1 ? "" : "s")}, {ByteSize.Format(bytes)}" : "Already empty"),
             new("Scan for junk", ["clean junk", "junk", "clean up", "free space"], SymbolRegular.Broom24, null,
                 () => OpenAndRun<CleanerViewModel>(typeof(CleanerPage), vm => vm.ScanCommand)),
+            new("Check my PC", ["health check", "pc health", "check my pc", "is my pc ok", "is my pc healthy", "what's wrong with my pc", "check everything"], SymbolRegular.HeartPulse24, null,
+                () => OpenAndRun<HealthCheckViewModel>(typeof(DashboardPage), vm => vm.CheckCommand)),
             new("Scan for games", ["find games", "installed games", "detect games", "my games"], SymbolRegular.Games24, null,
                 () => OpenAndRun<GamesViewModel>(typeof(GamesPage), vm => vm.ScanCommand)),
             new("Add a game folder", ["game folder", "custom game folder", "add games folder"], SymbolRegular.FolderAdd24, null,

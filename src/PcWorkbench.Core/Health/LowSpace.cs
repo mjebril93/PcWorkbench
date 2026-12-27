@@ -1,0 +1,21 @@
+namespace PcWorkbench.Core.Health;
+
+public enum SpaceLevel { Ok, Low, Critical }
+
+/// <summary>When a drive counts as nearly full.</summary>
+public static class LowSpace
+{
+    private const long Gb = 1L << 30;
+
+    /// <summary>
+    /// Critical: under 5% free or 5 GB. Low: under 10%. Big drives are judged by what's left, so a 4 TB drive with
+    /// 300 GB free isn't "nearly full". Tiny partitions (recovery and the like) are never counted.
+    /// </summary>
+    public static SpaceLevel Level(long free, long total)
+    {
+        if (total < 16 * Gb) return SpaceLevel.Ok;
+        double share = (double)free / total;
+        if (free < 5 * Gb || (share < 0.05 && free < 50 * Gb)) return SpaceLevel.Critical;
+        return share < 0.10 && free < 100 * Gb ? SpaceLevel.Low : SpaceLevel.Ok;
+    }
+}
