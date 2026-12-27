@@ -69,6 +69,8 @@ The owner is often using the PC while you work. When checking the app visually:
 - To see a page full of crashes on a PC that has none, also set `PCWORKBENCH_CRASH_SAMPLES=<file.json>` (a list of crash records; the Crashes page, Dashboard and command bar show those instead).
 - Bloatware: `PCWORKBENCH_BLOAT_SAMPLES=<file.json>` (a list of StorePackage records) shows made-up Store apps; removing them then only changes the list in memory. **Uninstall…** on classic programs is still real, never press it. Never press **Remove selected** or **Get it back** without this variable.
 - Start-up time: `PCWORKBENCH_BOOT_SAMPLES=<file.json>` (a BootHistory: Boots and Slowdowns) shows sample starts instead of the PC's own; the real ones need administrator.
+- Low space: `PCWORKBENCH_LOW_SPACE=<folder>` treats that folder as an almost full drive a few seconds after the start. With silent notifications, what would have been shown is written to `<settings>\notifications.log`.
+- Backup: `PCWORKBENCH_BACKUP_FILE=<file>` makes **Save/Load a backup** use that file instead of asking. Loading restarts the test copy, so close the second one too.
 - Updates: `PCWORKBENCH_UPDATE_FEED=<release.json>` makes the test copy read that file instead of GitHub's latest release (same shape as GitHub's answer). Only press **Update now** in a copy running from a scratch folder.
 - Open pages with `--page <Name>`, the command bar with `--command "<query>"`. Press buttons only through UI Automation patterns, never with mouse clicks.
 - Capture only the app's window with `PrintWindow`, never the whole screen. Close with `CloseMainWindow` so no ghost tray icon is left.

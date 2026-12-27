@@ -73,6 +73,9 @@ public partial class App : Application
         }
 #endif
 
+        // A backup chosen before the restart is loaded here, while nothing has the settings open yet.
+        BackupViewModel.AtStart = Core.Backup.SettingsBackup.RunPending(BackupViewModel.Places, Environment.MachineName, BackupViewModel.Version, DateTime.Now);
+
         _host = Host.CreateDefaultBuilder(e.Args)
             .ConfigureServices(services =>
             {
@@ -217,6 +220,7 @@ public partial class App : Application
                 services.AddSingleton<DriversPage>();
                 services.AddSingleton<AppUpdatesViewModel>();
                 services.AddSingleton<AppUpdatesPage>();
+                services.AddSingleton<BackupViewModel>();
                 services.AddSingleton<SettingsViewModel>();
                 services.AddSingleton<SettingsPage>();
             })

@@ -205,6 +205,35 @@
                 </Grid>
             </ui:Card>
 
+            <!-- Backup -->
+            <ui:Card Padding="20,16" Margin="0,0,0,10" DataContext="{Binding Backup}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,16,0">
+                        <TextBlock Style="{StaticResource TextPrimary}" FontSize="16" FontWeight="SemiBold" Text="Back up and move" />
+                        <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" TextWrapping="Wrap"
+                                   Text="Saves your settings, mouse profiles and macros, and games with their reports to one file. Load it on another PC, or here after reinstalling Windows. Monitoring history, Ask your PC downloads, phone pairings and changes made to Windows aren't included." />
+                        <TextBlock Style="{StaticResource TextPrimary}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,0" Text="{Binding Status}"
+                                   Visibility="{Binding Status, Converter={StaticResource NullToCollapsed}}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Top" MinWidth="170">
+                        <ui:Button Content="Save a backup…" Command="{Binding SaveCommand}" HorizontalAlignment="Stretch" Margin="0,0,0,6">
+                            <ui:Button.Icon><ui:SymbolIcon Symbol="Save24" /></ui:Button.Icon>
+                        </ui:Button>
+                        <ui:Button Content="Load a backup…" Command="{Binding LoadCommand}" HorizontalAlignment="Stretch" Margin="0,0,0,6">
+                            <ui:Button.Icon><ui:SymbolIcon Symbol="FolderOpen24" /></ui:Button.Icon>
+                        </ui:Button>
+                        <ui:Button Content="Undo last load" Command="{Binding UndoCommand}" HorizontalAlignment="Stretch"
+                                   Visibility="{Binding CanUndo, Converter={StaticResource BoolToVisible}}">
+                            <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowUndo24" /></ui:Button.Icon>
+                        </ui:Button>
+                    </StackPanel>
+                </Grid>
+            </ui:Card>
+
             <!-- Command bar -->
             <ui:Card Padding="20,16" Margin="0,0,0,10">
                 <Grid>
