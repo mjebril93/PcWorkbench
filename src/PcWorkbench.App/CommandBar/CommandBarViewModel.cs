@@ -883,7 +883,7 @@ public partial class CommandBarViewModel : ObservableObject
                 yield return Info("No game sessions recorded yet", "Play something; PcWorkbench records it in the background", SymbolRegular.Games24, typeof(GamesPage));
             yield break;
         }
-        yield return Info($"{last.Name}: {PcWorkbench.Core.Games.GameReportBuilder.Headline(last)}", last.Findings.FirstOrDefault(), SymbolRegular.Games24, typeof(GamesPage));
+        yield return Info($"{last.Name}: {PcWorkbench.Core.Games.GameReportBuilder.Headline(last)}", games.Trend(last) is { Lines.Count: > 0 } trend ? trend.Text : last.Findings.FirstOrDefault(), SymbolRegular.Games24, typeof(GamesPage));
     }
 
     private IEnumerable<CommandItem> PowerAnswer()

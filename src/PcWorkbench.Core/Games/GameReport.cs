@@ -44,6 +44,10 @@ public sealed class GameReport
     public int GpuThrottleSeconds { get; set; }
     public double EnergyWh { get; set; }
 
+    /// <summary>What the PC ran on then (null in reports from before 1.5), to explain later changes.</summary>
+    public string? GraphicsDriver { get; set; }
+    public string? WindowsBuild { get; set; }
+
     public List<BackgroundApp> Background { get; set; } = [];
     public List<string> Findings { get; set; } = [];
     public List<ChartPoint> Chart { get; set; } = [];

@@ -114,7 +114,7 @@ public sealed class GameWatcher : IDisposable
 
         var proc = _processes.Sample().FirstOrDefault(p => p.Pid == start.Pid);
         if (proc is null) return;
-        var session = new Session { Start = start, Key = proc.Key, Name = GameCatalog.FriendlyName(start.Path) };
+        var session = new Session { Start = start, Key = proc.Key, Name = GameChoices.ForProgram(_settings.Current.GameNames, start.Path) ?? GameCatalog.FriendlyName(start.Path) };
         if (Elevation.IsElevated)
         {
             var frames = new FrameMonitor("PcWorkbench-Frames" + App.InstanceSuffix);
@@ -168,12 +168,19 @@ public sealed class GameWatcher : IDisposable
 
         var report = GameReportBuilder.Build(s.Name, s.Start.Path, s.Start.Auto, s.Samples, s.Frames?.Stats is { Frames: >= 10 } f ? f : null,
             s.EnergyWh, _energy.Price, _energy.Currency);
+        report.GraphicsDriver = GamePc.GraphicsDriver();
+        report.WindowsBuild = GamePc.WindowsBuild;
+        var trend = Trend(report);
         Store.Add(report);
         if (report.Duration < MinToNotify || !_settings.Current.GameReportNotify) return;
         Application.Current?.Dispatcher.BeginInvoke(() =>
-            _tray.Notify(report.Name, GameReportBuilder.Headline(report) + ".\nClick for the full report.", warning: report.Throttled,
+            _tray.Notify(report.Name, GameReportBuilder.Headline(report) + "." + (trend is { Lines.Count: > 0 } ? " " + trend.Lines[0] : "") + "\nClick for the full report.", warning: report.Throttled,
                 () => ShowRequested?.Invoke(this, report.Id)));
     }
+
+    /// <summary>How a session compares with the same program's earlier ones.</summary>
+    public GameTrend? Trend(GameReport report) =>
+        GameTrends.Compare(report, Store.All.Where(r => r.Path.Equals(report.Path, StringComparison.OrdinalIgnoreCase)));
 
     private enum SensorUse { None, Watching, Recording }
 

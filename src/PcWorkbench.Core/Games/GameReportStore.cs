@@ -65,6 +65,19 @@ public sealed class GameReportStore
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>The user renamed a game: its reports get the new name too.</summary>
+    public void Rename(Func<string, bool> program, string name)
+    {
+        lock (_lock)
+        {
+            var mine = _reports.Where(r => r.Name != name && program(r.Path)).ToList();
+            if (mine.Count == 0) return;
+            foreach (var r in mine) r.Name = name;
+            Save();
+        }
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
     private void Save()
     {
         if (_path is null) return;

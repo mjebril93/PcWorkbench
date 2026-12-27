@@ -93,6 +93,10 @@ public sealed class AppSettings
     /// <summary>Extra folders to look for games in.</summary>
     public string[] GameFolders { get; set; } = [];
 
+    /// <summary>The user's own names and pictures for games, by the game's folder or program. Replace, never change in place.</summary>
+    public Dictionary<string, string> GameNames { get; set; } = [];
+    public Dictionary<string, string> GamePictures { get; set; } = [];
+
     /// <summary>Ask GitHub once a day whether a newer PcWorkbench is out.</summary>
     public bool UpdateCheckEnabled { get; set; } = true;
 

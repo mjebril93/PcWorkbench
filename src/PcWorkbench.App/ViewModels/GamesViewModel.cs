@@ -23,9 +23,10 @@ public sealed partial class GameReportItem : ObservableObject
 {
     public const double ChartWidth = 640, ChartHeight = 120;
 
-    public GameReportItem(GameReport r)
+    public GameReportItem(GameReport r, GameTrend? trend = null)
     {
         Report = r;
+        Trend = trend;
         When = Day(r.Start) + " " + r.Start.ToString("HH:mm", CultureInfo.CurrentCulture);
         Duration = GameReportBuilder.Duration(r.Duration);
         Line = string.Join("  ·  ", new[]
@@ -34,6 +35,7 @@ public sealed partial class GameReportItem : ObservableObject
             r.GpuTempMax is { } g ? $"graphics card {g:0} °C" : null,
             r.CpuTempMax is { } c ? $"processor {c:0} °C" : null,
             r.Throttled ? "slowed down by heat" : null,
+            trend is { Lines.Count: > 0 } ? (trend.IsWorse ? "worse than usual" : "different from usual") : null,
         }.Where(x => x is not null));
         Stats =
         [
@@ -58,6 +60,8 @@ public sealed partial class GameReportItem : ObservableObject
     }
 
     public GameReport Report { get; }
+    public GameTrend? Trend { get; }
+    public bool TrendIsWorse => Trend?.IsWorse == true;
     public string Name => Report.Name;
     public string When { get; }
     public string Duration { get; }
@@ -95,9 +99,11 @@ public sealed partial class GameReportItem : ObservableObject
 /// <summary>A game's card; opens its reports.</summary>
 public sealed class GameCard
 {
-    public GameCard(GameEntry entry, ImageSource? picture)
+    public GameCard(GameEntry entry, ImageSource? picture, string? ownName = null, bool ownPicture = false)
     {
         Entry = entry;
+        Name = ownName ?? entry.Game.Name;
+        HasOwnPicture = ownPicture;
         Picture = picture;
         Icon = picture is null ? FileIcons.Get(entry.Game.Exe) : null;
         int n = entry.Reports.Count;
@@ -110,7 +116,8 @@ public sealed class GameCard
     }
 
     public GameEntry Entry { get; }
-    public string Name => Entry.Game.Name;
+    public string Name { get; }
+    public bool HasOwnPicture { get; }
     public string Source => Entry.Game.Source;
     public ImageSource? Picture { get; }
     public ImageSource? Icon { get; }
@@ -133,6 +140,7 @@ public partial class GamesViewModel : ObservableObject
 {
     private readonly GameWatcher _watcher;
     private readonly ISettingsStore _settings;
+    private readonly GamePictures _own = new(GamePictures.DefaultFolder);
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(5) };
     private readonly Dictionary<string, ImageSource?> _pictures = new(StringComparer.OrdinalIgnoreCase);
     private IReadOnlyList<InstalledGame> _games = [];
@@ -163,6 +171,7 @@ public partial class GamesViewModel : ObservableObject
     [ObservableProperty] private string? _status;
     [ObservableProperty] private bool _isEmpty;
     [ObservableProperty] private bool _noReports;
+    [ObservableProperty] private string? _trendNote;
     [ObservableProperty] private bool _hasHidden;
     [ObservableProperty] private bool _hasFolders;
     [ObservableProperty] private GameCard? _open;
@@ -275,7 +284,15 @@ public partial class GamesViewModel : ObservableObject
         Games.Clear();
         lock (_pictures)
             foreach (var e in entries)
-                Games.Add(new GameCard(e, e.Game.Image is { } f ? _pictures.GetValueOrDefault(f) : null));
+            {
+                ImageSource? own = null;
+                if (_own.Find(GameChoices.For(s.GamePictures, e.Game)) is { } file)
+                {
+                    if (!_pictures.ContainsKey(file)) _pictures[file] = LoadPicture(file);
+                    own = _pictures[file];
+                }
+                Games.Add(new GameCard(e, own ?? (e.Game.Image is { } f ? _pictures.GetValueOrDefault(f) : null), GameChoices.For(s.GameNames, e.Game), own is not null));
+            }
         IsEmpty = Games.Count == 0 && _scanned;
 
         Folders.Clear();
@@ -305,8 +322,10 @@ public partial class GamesViewModel : ObservableObject
         _openKey = card?.Entry.Game.Key;
         Reports.Clear();
         foreach (var r in card?.Entry.Reports ?? [])
-            Reports.Add(new GameReportItem(r) { IsExpanded = expanded.Contains(r.Id) });
+            Reports.Add(new GameReportItem(r, GameTrends.Compare(r, card!.Entry.Reports)) { IsExpanded = expanded.Contains(r.Id) });
         NoReports = card is not null && Reports.Count == 0;
+        TrendNote = Reports.Count > 0 && Reports.All(r => r.Trend is null)
+            ? $"Play it {GameTrends.Needed + 1} times for at least 10 minutes, and PcWorkbench tells you when it runs slower or hotter than usual." : null;
         Open = card;
     }
 
@@ -422,6 +441,54 @@ public partial class GamesViewModel : ObservableObject
         };
         if (await ask.ShowDialogAsync() != Wpf.Ui.Controls.MessageBoxResult.Primary) return;
         _watcher.Store.Remove(item.Report.Id);
+    }
+
+    [RelayCommand]
+    private async Task RenameAsync(GameCard card)
+    {
+        var box = new Wpf.Ui.Controls.TextBox { Text = card.Name, MaxLength = 80, MinWidth = 320 };
+        System.Windows.Automation.AutomationProperties.SetName(box, "Game name");
+        var panel = new System.Windows.Controls.StackPanel();
+        panel.Children.Add(box);
+        panel.Children.Add(new System.Windows.Controls.TextBlock
+        {
+            Text = $"Only changes the name in PcWorkbench. Leave it empty to go back to {card.Entry.Game.Name}.",
+            TextWrapping = TextWrapping.Wrap, FontSize = 12, Margin = new Thickness(0, 8, 0, 0), MaxWidth = 360, HorizontalAlignment = HorizontalAlignment.Left,
+        });
+        var ask = new Wpf.Ui.Controls.MessageBox { Title = "Rename this game", Content = panel, PrimaryButtonText = "Rename", CloseButtonText = "Cancel" };
+        box.Loaded += (_, _) => { box.Focus(); box.SelectAll(); };
+        if (await ask.ShowDialogAsync() != Wpf.Ui.Controls.MessageBoxResult.Primary) return;
+        var game = card.Entry.Game;
+        string? name = box.Text.Trim() is { Length: > 0 } t && t != game.Name ? t : null;
+        _settings.Update(s => s.GameNames = GameChoices.With(s.GameNames, game, name));
+        _watcher.Store.Rename(game.Owns, name ?? game.Name);
+        Status = null;
+        Refresh();
+    }
+
+    [RelayCommand]
+    private void ChoosePicture(GameCard card)
+    {
+        var d = new OpenFileDialog { Title = $"Choose a picture for {card.Name}", Filter = "Pictures|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.webp;*.ico", CheckFileExists = true };
+        if (d.ShowDialog() != true) return;
+        try { SetPicture(card, _own.Add(d.FileName)); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or NotSupportedException or FileFormatException or ArgumentException
+            or InvalidOperationException or OverflowException or System.Runtime.InteropServices.COMException)
+        {
+            Status = "That file couldn't be used as a picture. Try a PNG or JPG.";
+        }
+    }
+
+    [RelayCommand]
+    private void RemovePicture(GameCard card) => SetPicture(card, null);
+
+    private void SetPicture(GameCard card, string? name)
+    {
+        string? old = GameChoices.For(_settings.Current.GamePictures, card.Entry.Game);
+        _settings.Update(s => s.GamePictures = GameChoices.With(s.GamePictures, card.Entry.Game, name));
+        _own.Remove(old);
+        Status = null;
+        Refresh();
     }
 
     [RelayCommand]

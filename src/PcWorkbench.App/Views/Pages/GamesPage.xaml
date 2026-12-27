@@ -164,12 +164,19 @@
                             <TextBlock Style="{StaticResource TextPrimary}" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Text="{Binding Open.Name}" />
                             <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" TextWrapping="Wrap" Text="{Binding Open.Details}" />
                         </StackPanel>
-                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
-                            <ui:Button Content="Open file location" Margin="0,0,8,0" Command="{Binding OpenLocationCommand}" CommandParameter="{Binding Open}" />
-                            <ui:Button Content="Not a game" ToolTip="Hide it, stop recording it and delete its reports"
-                                       Command="{Binding NotAGameCommand}" CommandParameter="{Binding Open}" />
-                        </StackPanel>
                     </Grid>
+                    <WrapPanel Margin="0,0,0,6">
+                        <ui:Button Content="Rename…" Margin="0,0,8,6" Command="{Binding RenameCommand}" CommandParameter="{Binding Open}" />
+                        <ui:Button Content="Choose a picture…" Margin="0,0,8,6" ToolTip="Pick your own picture for this game's card"
+                                   Command="{Binding ChoosePictureCommand}" CommandParameter="{Binding Open}" />
+                        <ui:Button Content="Remove my picture" Margin="0,0,8,6" Command="{Binding RemovePictureCommand}" CommandParameter="{Binding Open}"
+                                   Visibility="{Binding Open.HasOwnPicture, Converter={StaticResource BoolToVisible}, FallbackValue=Collapsed}" />
+                        <ui:Button Content="Open file location" Margin="0,0,8,6" Command="{Binding OpenLocationCommand}" CommandParameter="{Binding Open}" />
+                        <ui:Button Content="Not a game" Margin="0,0,8,6" ToolTip="Hide it, stop recording it and delete its reports"
+                                   Command="{Binding NotAGameCommand}" CommandParameter="{Binding Open}" />
+                    </WrapPanel>
+                    <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" Margin="2,0,0,10" TextWrapping="Wrap" Text="{Binding TrendNote}"
+                               Visibility="{Binding TrendNote, Converter={StaticResource NullToCollapsed}}" />
                     <TextBlock Style="{StaticResource TextSecondary}" FontSize="13" Margin="2,0,0,0" TextWrapping="Wrap"
                                Text="No reports yet. Play it for at least 2 minutes with PcWorkbench running, and a report appears here when you close it."
                                Visibility="{Binding NoReports, Converter={StaticResource BoolToVisible}}" />
@@ -224,6 +231,23 @@
 
                                     <!-- Full report -->
                                     <StackPanel Margin="34,10,0,0" Visibility="{Binding IsExpanded, Converter={StaticResource BoolToVisible}}">
+                                        <Border Padding="12,8" Margin="0,0,0,8" CornerRadius="6" Visibility="{Binding Trend, Converter={StaticResource NullToCollapsed}}">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorSecondaryBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding TrendIsWorse}" Value="True"><Setter Property="Background" Value="#22F5A623" /></DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <StackPanel>
+                                                <TextBlock Style="{StaticResource TextPrimary}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Trend.Text}" />
+                                                <TextBlock Style="{StaticResource TextPrimary}" FontSize="13" Margin="0,2,0,0" TextWrapping="Wrap" Text="{Binding Trend.Cause}"
+                                                           Visibility="{Binding Trend.Cause, Converter={StaticResource NullToCollapsed}}" />
+                                                <TextBlock Style="{StaticResource TextSecondary}" FontSize="12" Margin="0,2,0,0"
+                                                           Text="{Binding Trend.ComparedWith, StringFormat=Compared with the {0} sessions before it}" />
+                                            </StackPanel>
+                                        </Border>
                                         <ItemsControl ItemsSource="{Binding Stats}" Margin="-4,0">
                                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                             <ItemsControl.ItemTemplate>
