@@ -105,9 +105,9 @@ tests/                   xUnit tests for Core and Mouse
 
 PcWorkbench changes real system settings, so it is built to be cautious: everything that deletes or ends something asks first, changes are reversible where Windows allows it (startup entries, services, tweaks, registry fixes, context-menu entries), and core Windows services and processes are protected. Still, use it at your own risk and keep backups of anything important.
 
-## Code signing policy
+## Privacy
 
-Releases aren't signed yet. See the [code signing policy](docs/CODE_SIGNING.md) and the [privacy policy](docs/PRIVACY.md).
+No account, no ads, no tracking. The [privacy policy](docs/PRIVACY.md) lists every time PcWorkbench goes online.
 
 ## License
 
